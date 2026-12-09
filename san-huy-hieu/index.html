@@ -30,8 +30,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <body>
 <style>
 .app{position:relative;height:100dvh;overflow:hidden}
-#map{position:absolute;inset:0;background:#f2efe6;z-index:0}
-.leaflet-tile-pane{filter:saturate(.7) brightness(1.07) contrast(.92)}
+#map{position:absolute;inset:0;background:#9fd98a;z-index:0}
 .top{position:absolute;z-index:900;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;background:rgba(20,71,47,.93);color:#fff;border-radius:18px;padding:6px 8px 6px 6px;box-shadow:0 6px 20px rgba(0,0,0,.28)}
 .top h1{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .top .sub{font-size:12px;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -389,10 +388,69 @@ function countryAt(lat,lon){
 }
 function pools(){POOL={};BD.forEach((b,i)=>{(b[1]||'').split(',').filter(Boolean).forEach(cc=>{const P=POOL[cc]=POOL[cc]||{};(P[b[3]]=P[b[3]]||[]).push(i)})})}
 function makeSpot(p,g,bi,key){const a=A[Math.floor(g()*A.length)].id,q=REQ[BD[bi][3]];return{key,lat:p.lat,lon:p.lon,bi,a,lv:q.lv,min:q.min,cost:q.cost}}
+/* ---------- street data (OpenStreetMap via Overpass, no key): draws grey roads on green, and keeps badges away from danger ---------- */
+const CH=.01,D={},OVP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+let netFail=0,loadingN=0,roadR=null,roadL=null;
+const MAJOR=/^(motorway|motorway_link|trunk|trunk_link|primary|primary_link)$/,MID=/^(secondary|secondary_link)$/,TER=/^(tertiary|tertiary_link)$/;
+const SAFE=/^(footway|path|pedestrian|living_street|residential|cycleway|track|service|unclassified|steps|bridleway)$/;
+const chKey=(la,lo)=>Math.floor(la/CH)+':'+Math.floor(lo/CH);
+const bkKey=(la,lo)=>Math.floor(la/.002)+':'+Math.floor(lo/.002);
+function xy(p,o){return[(p.lon-o.lon)*M*Math.cos(o.lat*Math.PI/180),(p.lat-o.lat)*M]}
+function segD(p,a,b){const A=xy(a,p),B=xy(b,p),dx=B[0]-A[0],dy=B[1]-A[1],L2=dx*dx+dy*dy;let t=L2?-(A[0]*dx+A[1]*dy)/L2:0;t=Math.max(0,Math.min(1,t));const x=A[0]+t*dx,y=A[1]+t*dy;return Math.hypot(x,y)}
+function inPoly(p,ring){let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if((a.lat>p.lat)!==(b.lat>p.lat)&&p.lon<(b.lon-a.lon)*(p.lat-a.lat)/(b.lat-a.lat)+a.lon)c=!c}return c}
+function ensureChunk(k){
+  if(D[k]||fake)return;D[k]={st:'load'};loadingN++;
+  const [i,j]=k.split(':').map(Number),bb=(i*CH)+','+(j*CH)+','+((i+1)*CH)+','+((j+1)*CH);
+  const q='[out:json][timeout:25];(way["highway"]('+bb+');way["railway"~"^(rail|light_rail|subway|tram|narrow_gauge|monorail)$"]('+bb+');way["natural"="water"]('+bb+');way["waterway"~"^(river|canal|stream|drain)$"]('+bb+');way["landuse"~"^(industrial|construction|military|railway|quarry|reservoir|basin)$"]('+bb+');way["natural"~"^(cliff|wetland|bay)$"]('+bb+'););out geom qt;';
+  const go=(n)=>{const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),30000);
+    fetch(OVP[n%OVP.length],{method:'POST',body:new URLSearchParams({data:q}),signal:ctl.signal}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{clearTimeout(tm);loadingN--;netFail=0;useChunk(k,j.elements||[])})
+    .catch(()=>{clearTimeout(tm);if(n<2){setTimeout(()=>go(n+1),n?4000:1500);return}loadingN--;D[k]={st:'fail'};if(++netFail>=2&&!Object.values(D).some(x=>x.st==='ok'))goFake();lastSig='';regen()})};
+  go(0);
+}
+function useChunk(k,els){
+  const c={st:'ok',anc:{},hz:{},areas:[]};D[k]=c;
+  const addHz=(a,b,r)=>{const key=bkKey((a.lat+b.lat)/2,(a.lon+b.lon)/2);(c.hz[key]=c.hz[key]||[]).push([a,b,r])};
+  for(const e of els){const g=e.geometry;if(!g||g.length<2)continue;const t=e.tags||{},under=t.tunnel&&t.tunnel!=='no'||+t.layer<0;const pts=g.map(p=>({lat:p.lat,lon:p.lon}));
+    const area=(t.natural==='water'||t.landuse||t.natural==='wetland'||t.natural==='bay');
+    if(area&&pts.length>3){c.areas.push({ring:pts,water:!!(t.natural||/reservoir|basin/.test(t.landuse||''))});for(let n=1;n<pts.length;n++)addHz(pts[n-1],pts[n],t.natural?15:8);drawWay(pts,t,true);continue}
+    let r=0;if(t.railway&&!under)r=40;else if(t.waterway&&!under)r=t.waterway==='river'||t.waterway==='canal'?25:12;else if(t.natural==='cliff')r=25;else if(MAJOR.test(t.highway||'')&&!under)r=30;else if(MID.test(t.highway||'')&&!under)r=20;else if(TER.test(t.highway||'')&&!under)r=10;
+    for(let n=1;n<pts.length;n++){if(r)addHz(pts[n-1],pts[n],r);
+      if(SAFE.test(t.highway||'')&&!under&&t.access!=='private'&&t.highway!=='steps'){const a=pts[n-1],b=pts[n],key=Math.floor(((a.lat+b.lat)/2)/CELL)+':'+Math.floor(((a.lon+b.lon)/2)/CELL);(c.anc[key]=c.anc[key]||[]).push([a,b])}}
+    if(!under||t.railway)drawWay(pts,t,false);}
+  lastSig='';regen();
+}
+const wayStyle=t=>{const h=t.highway||'';
+  if(t.railway)return[{color:'#5f646b',weight:4},{color:'#e9eaec',weight:1.5,dashArray:'6 6'}];
+  if(t.waterway)return[{color:'#5cb8e6',weight:t.waterway==='river'||t.waterway==='canal'?9:4}];
+  if(MAJOR.test(h))return[{color:'#7c828a',weight:13},{color:'#aab0b7',weight:10}];
+  if(MID.test(h))return[{color:'#80868e',weight:11},{color:'#b0b5bc',weight:8}];
+  if(TER.test(h))return[{color:'#878d95',weight:9},{color:'#b8bdc3',weight:6.5}];
+  if(/^(residential|unclassified|living_street|service|road)$/.test(h))return[{color:'#8f959c',weight:7},{color:'#c3c7cc',weight:5}];
+  if(h)return[{color:'#c9cdd1',weight:2.5,dashArray:h==='steps'?'2 3':null}];
+  return null};
+function drawWay(pts,t,area){
+  if(!roadL)return;const ll=pts.map(p=>[p.lat,p.lon]);
+  if(area){const w=t.natural==='water'||/reservoir|basin/.test(t.landuse||'')||t.natural==='bay';if(w)L.polygon(ll,{renderer:roadR,interactive:false,stroke:false,fillColor:'#7cc8ef',fillOpacity:1}).addTo(roadL.water);return}
+  const st=wayStyle(t);if(!st)return;st.forEach((o,n)=>L.polyline(ll,Object.assign({renderer:roadR,interactive:false,lineCap:'round',lineJoin:'round',opacity:1},o)).addTo(n?roadL.top:roadL.base));
+}
+function goFake(){if(fake)return;fake=true;map.getContainer().style.background='#9fd98a';new FakeL().addTo(map);hint();lastSig='';regen()}
+/* safety test for a candidate point: not near busy roads, rails, water edges; not inside water / industrial areas */
+function isSafe(p){
+  const bi=Math.floor(p.lat/.002),bj=Math.floor(p.lon/.002);
+  for(let i=bi-2;i<=bi+2;i++)for(let j=bj-2;j<=bj+2;j++){const c=D[chKey((i+.5)*.002,(j+.5)*.002)];if(!c||c.st!=='ok')continue;const L_=c.hz[i+':'+j];if(L_)for(const [a,b,r] of L_)if(segD(p,a,b)<r)return false}
+  for(const k of [chKey(p.lat,p.lon)]){const c=D[k];if(c&&c.st==='ok')for(const A of c.areas)if(inPoly(p,A.ring))return false}
+  return true;
+}
 function cellItems(ci,cj,used){
   const g=rng(hashS(ci+':'+cj+':'+S.day)),out={sp:[],bs:[]},pts=[];
   const base={lat:(ci+.5)*CELL,lon:(cj+.5)*CELL};
-  const place=()=>{for(let t=0;t<14;t++){const p={lat:(ci+.15+g()*.7)*CELL,lon:(cj+.15+g()*.7)*CELL};if(pts.every(q=>dm(q,p)>60)){pts.push(p);return p}}return null};
+  const ch=fake?null:D[chKey((ci+.5)*CELL,(cj+.5)*CELL)];
+  if(!fake&&(!ch||ch.st==='load'))return null;
+  const anc=ch&&ch.st==='ok'?(ch.anc[ci+':'+cj]||[]):null;
+  const place=()=>{for(let t=0;t<24;t++){let p;
+      if(anc){if(!anc.length)return null;const [a,b]=anc[Math.floor(g()*anc.length)],f=g();p={lat:a.lat+(b.lat-a.lat)*f,lon:a.lon+(b.lon-a.lon)*f};if(Math.floor(p.lat/CELL)!==ci||Math.floor(p.lon/CELL)!==cj||!isSafe(p))continue}
+      else p={lat:(ci+.15+g()*.7)*CELL,lon:(cj+.15+g()*.7)*CELL};
+      if(pts.every(q=>dm(q,p)>60)){pts.push(p);return p}}return null};
   const cc=countryAt((ci+.5)*CELL,(cj+.5)*CELL);
   const nb=[0,1,1,1,2][Math.floor(g()*5)],nr=[0,1,1][Math.floor(g()*3)];
   const tot=Object.values(RW).reduce((x,y)=>x+y,0);
@@ -411,10 +469,11 @@ function regen(force){
   if(!map||!POOL)return;
   if(map.getZoom()<15){if(S.spots.length||S.bs.length){S.spots=[];S.bs=[];sel=null;lastSig='';drawMarkers();render()}return}
   const b=map.getBounds().pad(.2),i0=Math.floor(b.getSouth()/CELL),i1=Math.floor(b.getNorth()/CELL),j0=Math.floor(b.getWest()/CELL),j1=Math.floor(b.getEast()/CELL);
-  const sig=[i0,i1,j0,j1,ownN(),Object.keys(S.taken).length,Object.keys(S.btaken).length,S.extra.length].join(',');
+  const sig=[Object.values(D).filter(x=>x.st!=='load').length,fake,i0,i1,j0,j1,ownN(),Object.keys(S.taken).length,Object.keys(S.btaken).length,S.extra.length].join(',');
   if(sig===lastSig&&!force)return;lastSig=sig;
   const keep=curSpot()?curSpot().key:null,used=new Set(S.extra.map(x=>x.bi)),sp=[],bs=[];
-  let n=0;for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){if(++n>90)break;const o=cellItems(i,j,used);sp.push(...o.sp);bs.push(...o.bs)}
+  if(!fake){const ks=new Set();for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)ks.add(chKey((i+.5)*CELL,(j+.5)*CELL));ks.forEach(ensureChunk)}
+  let n=0;for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){if(++n>90)break;const o=cellItems(i,j,used);if(!o)continue;sp.push(...o.sp);bs.push(...o.bs)}
   S.spots=[...S.extra.filter(x=>!S.own[x.bi]),...sp];S.bs=bs;
   sel=keep?S.spots.findIndex(x=>x.key===keep):-1;if(sel<0)sel=null;
   drawMarkers();render();
@@ -425,22 +484,19 @@ let toastT;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2400)}
 
 /* ---------- map ---------- */
+/* offline sample map in the same style: green ground, grey streets */
+const FakeL=L.GridLayer.extend({createTile(co){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),h=(i,j,k=0)=>{const v=Math.sin(i*127.1+j*311.7+co.z*7.3+k*91.7)*43758.5;return v-Math.floor(v)};
+  g.fillStyle='#9fd98a';g.fillRect(0,0,256,256);
+  for(let k=0;k<10;k++){g.fillStyle='rgba(60,140,60,.18)';g.beginPath();g.arc(h(co.x,co.y,k)*256,h(co.y,co.x,k+9)*256,4+h(k,co.x,co.y)*6,0,7);g.fill()}
+  if(h(co.x,co.y,99)>.85){g.fillStyle='#7cc8ef';g.beginPath();g.roundRect(70,70,120,100,30);g.fill()}
+  const road=(x0,y0,x1,y1,w)=>{g.lineCap='round';g.strokeStyle='#8f959c';g.lineWidth=w+2;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();g.strokeStyle='#c3c7cc';g.lineWidth=w;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()};
+  for(let k=0;k<4;k++){road(0,k*64+32,256,k*64+32,co.y%2&&k===1?10:5);road(k*64+32,0,k*64+32,256,co.x%2&&k===2?10:5)}
+  return c}});
 let map=null,gps=false,follow=true,T=null,meM,meC,layer,started=false,fake=false;
 const meHtml=()=>'<div class="me">'+(S.walk?'<i>'+am(S.walk).e+'</i>':'')+'</div>';
 function initMap(){
-  const Fake=L.GridLayer.extend({createTile(co){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),h=(i,j,k=0)=>{const v=Math.sin(i*127.1+j*311.7+co.z*7.3+k*91.7)*43758.5;return v-Math.floor(v)};
-    g.fillStyle='#fbf9f4';g.fillRect(0,0,256,256);
-    for(let i=0;i<4;i++)for(let j=0;j<4;j++){const v=h(co.x*4+i,co.y*4+j),x=i*64+5,y=j*64+5,w=54;
-      if(v>.93){g.fillStyle='#aad8f0';g.beginPath();g.roundRect(x-5,y-5,w+10,w+10,4);g.fill();continue}
-      g.fillStyle=v<.25?'#c9e8b5':'#efe9dc';g.beginPath();g.roundRect(x,y,w,w,9);g.fill();
-      if(v<.25){g.fillStyle='#9fd38a';for(let k=0;k<4;k++){g.beginPath();g.arc(x+10+h(i,j,k)*34,y+10+h(j,i,k+3)*34,6,0,7);g.fill()}}
-      else{g.fillStyle='#e4dccb';g.beginPath();g.roundRect(x+8,y+8,w-16,w-16,6);g.fill()}}
-    g.strokeStyle='#ffd88a';g.lineWidth=3;g.beginPath();if(co.y%3===0){g.moveTo(0,1.5);g.lineTo(256,1.5)}if(co.x%3===0){g.moveTo(1.5,0);g.lineTo(1.5,256)}g.stroke();
-    return c}});
-  map=L.map('map',{zoomControl:false,attributionControl:false}).setView([S.lat,S.lon],17);
-  const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
-  let ok=false,err=0;osm.on('tileload',()=>ok=true);
-  osm.on('tileerror',()=>{if(!ok&&++err>=2&&!fake){fake=true;map.removeLayer(osm);new Fake().addTo(map);hint()}});
+  map=L.map('map',{zoomControl:false,attributionControl:false,preferCanvas:true,maxZoom:19,minZoom:13}).setView([S.lat,S.lon],17);
+  roadR=L.canvas({padding:.5});roadL={water:L.layerGroup().addTo(map),base:L.layerGroup().addTo(map),top:L.layerGroup().addTo(map)};
   map.on('click',()=>{if(gps&&sel!==null){sel=null;drawMarkers();bottom()}});
   layer=L.layerGroup().addTo(map);
   meC=L.circle([S.lat,S.lon],{radius:RANGE,color:'#1f7fc4',weight:1,fillOpacity:.12}).addTo(map);
@@ -453,7 +509,7 @@ let hintT;
 function hint(){
   $('mode').textContent=gps?'GPS thật':'Đi bộ ảo';
   const h=$('hint');h.classList.remove('off');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.add('off'),fake?9000:6000);
-  h.textContent=fake?'Bản đồ mẫu · chạm để đi, kéo để xem nơi khác':gps?'GPS bật · đi tới huy hiệu (≤ 25 m)':'Chạm bản đồ để đi · kéo để xem nơi khác';
+  h.textContent=fake?'Bản đồ mẫu (không tải được đường phố) · chạm để đi':gps?'GPS bật · đi tới huy hiệu (≤ 25 m)':'Chạm bản đồ để đi · kéo để xem nơi khác';
 }
 const svgC={};
 function drawMarkers(){
