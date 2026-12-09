@@ -59,6 +59,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <div id="map" aria-label="Bản đồ"></div>
   <div class="top">
     <div style="flex:1"><h1 id="tName">Thu Phục Thú</h1><div class="sub" id="tSub">Đang tải…</div></div>
+    <button class="tb" id="openRoom" aria-label="Nhà của cún" hidden>🏠 Nhà</button>
     <button class="tb" id="help" aria-label="Luật chơi">❓ Luật</button>
   </div>
   <div class="hint" id="hint">Đang tìm vị trí của bạn…</div>
@@ -79,7 +80,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .gain{position:absolute;right:6px;top:-6px;font:800 15px/1 "Baloo 2",sans-serif;color:#e8590c;text-shadow:0 1px 0 #fff,0 0 6px #fff;animation:gain 1.5s ease-out forwards;pointer-events:none}
 @keyframes gain{from{opacity:0;transform:translateY(8px) scale(.7)}20%{opacity:1;transform:translateY(-6px) scale(1.15)}to{opacity:0;transform:translateY(-34px)}}
 .full{overflow:visible}.full i{overflow:hidden}
-.dog .pt.yum svg{animation:yum .6s ease-in-out 2}
+#dPic.yum svg{animation:yum .6s ease-in-out 2}
 @keyframes yum{50%{transform:scale(1.12) rotate(-4deg)}}
 .near{margin-top:10px;padding:9px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);font-size:14px;text-align:center}
 .bag{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:10px}
@@ -117,6 +118,23 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .name{width:100%;min-height:48px;font-size:18px;text-align:center;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);margin:10px 0}
 .rules{text-align:left;font-size:14px}.rules h4{margin:14px 0 4px;font-size:15px}.rules table{width:100%;border-collapse:collapse;font-size:13.5px}.rules td{padding:5px 4px;border-bottom:1px solid var(--line)}.rules td:last-child{text-align:right;white-space:nowrap;font-weight:700}
 .stg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}.stg div{text-align:center;font-size:12px;line-height:1.25}.stg svg{width:100%;aspect-ratio:1;background:#fff3d6;border-radius:14px}
+.roomc{padding:12px;width:min(460px,100%)}
+.room{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:360/330;background:#ffe2b8}
+.room #roomBg svg{display:block;width:100%;height:100%}
+.rdog{position:absolute;left:31%;top:34%;width:38%;aspect-ratio:1;cursor:pointer;animation:breathe 3s ease-in-out infinite}
+.rdog svg{width:100%;height:100%;filter:drop-shadow(0 6px 6px rgba(0,0,0,.25))}
+.rdog.sleep{left:4%;top:50%;width:30%;animation:breathe 4s ease-in-out infinite}
+.rdog.happy{animation:wig .5s ease-in-out 2}.rdog.jump{animation:jump .6s ease-out}
+@keyframes breathe{50%{transform:scale(1.03,0.98) translateY(1px)}}
+@keyframes wig{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+@keyframes jump{40%{transform:translate(40%,-30%) rotate(10deg)}}
+.zzz{position:absolute;left:24%;top:44%;font-size:26px;animation:zz 2.5s ease-in-out infinite}
+@keyframes zz{0%{opacity:0;transform:translateY(10px)}50%{opacity:1}100%{opacity:0;transform:translate(10px,-20px)}}
+.ball{position:absolute;right:28%;bottom:8%;width:44px;height:44px;min-height:0;padding:0;background:none;font-size:30px;line-height:1}
+.ball.roll{animation:roll .9s ease-out}
+@keyframes roll{50%{transform:translate(-90px,-70px) rotate(-360deg)}100%{transform:translate(0,0) rotate(-720deg)}}
+.hrt{position:absolute;font-size:24px;pointer-events:none;animation:hrt 1.4s ease-out forwards}
+@keyframes hrt{from{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1;transform:translateY(-10px) scale(1.2)}to{opacity:0;transform:translateY(-70px)}}
 #toast{position:fixed;left:50%;top:calc(86px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:600;z-index:2100;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
 </style>
@@ -140,6 +158,14 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </div>
 <div class="ov" id="rulesOv" hidden>
   <div class="card rules" id="rulesCard"></div>
+</div>
+<div class="ov" id="roomOv" hidden>
+  <div class="card roomc">
+    <div class="room" id="room"><div id="roomBg"></div><div class="rdog" id="roomDog" role="button" aria-label="Vuốt ve cún"></div><div class="zzz" id="zzz" hidden>💤</div><button class="ball" id="ball" aria-label="Ném bóng">🎾</button></div>
+    <div id="roomInfo" style="text-align:left;margin-top:10px"></div>
+    <p class="m" style="margin:6px 0 0">Chạm vào cún để vuốt ve · chạm 🎾 để chơi ném bóng</p>
+    <button class="p act" id="roomX">Ra ngoài đi dạo</button>
+  </div>
 </div>
 <div id="toast" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -173,7 +199,7 @@ const FOODS=[
 const fd=id=>FOODS.find(f=>f.id===id);
 
 /* hand-drawn dog for each stage; mood follows how full it is */
-function dogSVG(stage,full=60,wild=false){
+function dogSVG(stage,full=60,wild=false,sleep=false){
   const fur=wild?'#b98a5e':'#e3a35a',dark=wild?'#7d5636':'#b06d2c',belly='#fbe7c6',nose='#2b1d14',old=stage===3;
   const sad=full<30,starve=full<=0;
   const H=[{r:31,cy:47},{r:28,cy:45},{r:27,cy:41},{r:27,cy:44}][stage],B=[{rx:22,ry:16},{rx:26,ry:18},{rx:30,ry:21},{rx:29,ry:20}][stage];
@@ -202,7 +228,8 @@ function dogSVG(stage,full=60,wild=false){
   if(stage===0)s+='<circle cx="'+(hx-6)+'" cy="'+(hy-H.r+4)+'" r="5" fill="'+fur+'"/><circle cx="'+(hx+2)+'" cy="'+(hy-H.r+2)+'" r="5" fill="'+fur+'"/>';
   /* eyes */
   const ey=hy-3,ex=stage===0?12:10,er=stage===0?6:4.5;
-  if(old&&!sad)s+='<path d="M'+(hx-ex-4)+' '+ey+' q4 3 8 0M'+(hx+ex-4)+' '+ey+' q4 3 8 0" stroke="'+nose+'" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+  if(sleep)s+='<path d="M'+(hx-ex-4)+' '+ey+' q4 3 8 0M'+(hx+ex-4)+' '+ey+' q4 3 8 0" stroke="'+nose+'" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+  else if(old&&!sad)s+='<path d="M'+(hx-ex-4)+' '+ey+' q4 3 8 0M'+(hx+ex-4)+' '+ey+' q4 3 8 0" stroke="'+nose+'" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
   else{[-ex,ex].forEach(x=>{s+='<circle cx="'+(hx+x)+'" cy="'+ey+'" r="'+er+'" fill="'+nose+'"/><circle cx="'+(hx+x+er*.35)+'" cy="'+(ey-er*.35)+'" r="'+(er*.38)+'" fill="#fff"/>'})}
   if(sad)s+='<path d="M'+(hx-ex-6)+' '+(ey-8)+' L'+(hx-ex+4)+' '+(ey-5)+'M'+(hx+ex+6)+' '+(ey-8)+' L'+(hx+ex-4)+' '+(ey-5)+'" stroke="'+nose+'" stroke-width="2" stroke-linecap="round"/>';
   if(starve)s+='<path d="M'+(hx+ex)+' '+(ey+6)+' q-2 5 0 7 q2 -2 0 -7z" fill="#5ac8fa"/>';
@@ -409,6 +436,7 @@ function loop(now){
 
 /* ---------- panel ---------- */
 function header(){
+  $('openRoom').hidden=!S.dog;
   if(S.dog){const d=S.dog;$('tName').textContent='🐶 '+d.name;$('tSub').textContent='Cấp '+(d.stage+1)+'/4 · '+STAGES[d.stage].n+' · no '+Math.floor(d.full)+'/100'}
   else{$('tName').textContent='Thu Phục Thú';$('tSub').textContent='Tìm chú chó hoang trên bản đồ'}
 }
@@ -418,7 +446,7 @@ function render(){
     h='<div class="dog"><div class="pt">'+dogSVG(0,60,true)+'</div><div class="grow"><div class="t">Một chú chó hoang ở gần!</div><div class="m" id="wDist">Đang tìm…</div><div class="m">Đi tới gần (dưới '+RANGE+' m) rồi dùng 🌀 Vòng Thu Phục.</div></div></div><button class="p act" id="capBtn" disabled>Đang tìm chó hoang…</button>';
   }else{
     const d=S.dog,full=Math.floor(d.full);
-    h='<div class="dog"><div class="pt" id="dPic">'+dogSVG(d.stage,d.full)+'</div><div class="grow"><div class="t">'+esc(d.name)+'<span class="st">Cấp '+(d.stage+1)+' · '+STAGES[d.stage].n+'</span></div><div class="full'+(full<30?' low':'')+'" id="fullBar"><i style="width:'+Math.min(100,full)+'%"></i></div><div class="m" id="dInfo"></div></div></div>';
+    h='<div class="dog"><button class="pt" id="dPicBtn" aria-label="Vào nhà của cún" style="padding:0;min-height:0;border:0"><span id="dPic" style="display:block;width:100%;height:100%">'+dogSVG(d.stage,d.full)+'</span></button><div class="grow"><div class="t">'+esc(d.name)+'<span class="st">Cấp '+(d.stage+1)+' · '+STAGES[d.stage].n+'</span></div><div class="full'+(full<30?' low':'')+'" id="fullBar"><i style="width:'+Math.min(100,full)+'%"></i></div><div class="m" id="dInfo"></div></div></div>';
     h+='<div class="near" id="near"></div>';
   }
   h+='<div class="attr">Bản đồ © <a href="https://openfreemap.org">OpenFreeMap</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></div>';
@@ -436,6 +464,7 @@ function live(){
 $('bottom').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.id==='capBtn')openCapture();
+  if(t.closest('#dPicBtn'))openRoom();
 });
 /* food found on the map goes straight into the fullness bar */
 function eat(id){
@@ -478,13 +507,69 @@ function showMsg(stage,title,desc,askName){
 }
 $('mGo').addEventListener('click',()=>{if(msgName&&S.dog){S.dog.name=($('mName').value.trim()||'Cún').slice(0,16);save();render();hint()}$('msg').hidden=true});
 $('help').addEventListener('click',()=>{
-  let h='<h3>Luật chơi</h3><p class="m" style="text-align:left">1. Tìm chú chó hoang trên bản đồ, đi tới gần và dùng 🌀 Vòng Thu Phục (3 lần ném).<br>2. Mỗi ngày chó mất 1 điểm no vì đói (Lão Khuyển mất 3).<br>3. Đi bộ theo GPS tới thức ăn: điểm được cộng ngay vào thanh no của chó.<br>4. No tối đa 100. Vượt quá 100 thì chó tiến hoá lên cấp mới và giữ phần dư.</p>';
+  let h='<h3>Luật chơi</h3><p class="m" style="text-align:left">1. Tìm chú chó hoang trên bản đồ, đi tới gần và dùng 🌀 Vòng Thu Phục (3 lần ném).<br>2. Mỗi ngày chó mất 1 điểm no vì đói (Lão Khuyển mất 3).<br>3. Đi bộ theo GPS tới thức ăn: điểm được cộng ngay vào thanh no của chó.<br>4. No tối đa 100. Vượt quá 100 thì chó tiến hoá lên cấp mới và giữ phần dư.<br>5. Bấm 🏠 Nhà (hoặc chạm hình cún) để vào phòng: vuốt ve, chơi bóng; ban đêm cún ngủ.</p>';
   h+='<h4>4 cấp tiến hoá</h4><div class="stg">'+STAGES.map((s_,i)=>'<div>'+dogSVG(i,80)+'<b>'+(i+1)+'. '+s_.n+'</b><br><span class="m">−'+s_.rate+'/ngày</span></div>').join('')+'</div>';
   h+='<h4>Thức ăn cho chó</h4><table>'+FOODS.map(f=>'<tr><td>'+(f.gold?'✨':'')+f.e+' '+f.n+(f.gold?' (rất hiếm)':'')+'</td><td>+'+f.v+' no</td></tr>').join('')+'</table>';
   h+='<button class="p act" id="rX">Đã hiểu</button>';
   $('rulesCard').innerHTML=h;$('rulesOv').hidden=false;
 });
 $('rulesOv').addEventListener('click',e=>{if(e.target.id==='rX'||e.target.id==='rulesOv')$('rulesOv').hidden=true});
+
+/* ---------- the dog's room: window follows the real time of day; pet the dog, throw the ball; it sleeps at night ---------- */
+function roomSVG(){
+  const d=S.dog,h=new Date().getHours(),night=h>=21||h<6,eve=h>=17&&h<21,morn=h>=6&&h<9;
+  const sky=night?['#0b1d51','#2a3f8f']:eve?['#ff8a5b','#ffc777']:morn?['#9ad7ff','#ffe3a3']:['#5ec8ff','#c9f1ff'];
+  const st=d.stage,bowlFull=d.full>=50,bedW=[70,84,100,100][st];
+  let s='<svg viewBox="0 0 360 330" aria-hidden="true"><defs><linearGradient id="rs" x2="0" y2="1"><stop offset="0" stop-color="'+sky[0]+'"/><stop offset="1" stop-color="'+sky[1]+'"/></linearGradient><linearGradient id="rw" x2="0" y2="1"><stop offset="0" stop-color="#fff2d9"/><stop offset="1" stop-color="#ffe2b8"/></linearGradient><linearGradient id="rf" x2="0" y2="1"><stop offset="0" stop-color="#d9a066"/><stop offset="1" stop-color="#b97c45"/></linearGradient></defs>';
+  /* wall + stripes */
+  s+='<rect width="360" height="210" fill="url(#rw)"/>';for(let x=12;x<360;x+=36)s+='<rect x="'+x+'" y="0" width="12" height="210" fill="#ffd9a3" opacity=".35"/>';
+  /* window */
+  s+='<rect x="206" y="28" width="118" height="92" rx="10" fill="#fff"/><rect x="212" y="34" width="106" height="80" rx="6" fill="url(#rs)"/>';
+  if(night){s+='<circle cx="292" cy="56" r="11" fill="#fff6d5"/><circle cx="297" cy="52" r="10" fill="'+sky[0]+'"/>';[[230,50],[252,70],[270,44],[308,88],[240,96]].forEach(([x,y])=>s+='<circle cx="'+x+'" cy="'+y+'" r="1.6" fill="#fff"/>')}
+  else{s+='<circle cx="'+(eve?240:290)+'" cy="'+(eve?96:58)+'" r="13" fill="'+(eve?'#ff5f3a':'#fff3a0')+'"/><ellipse cx="248" cy="62" rx="16" ry="6" fill="#fff" opacity=".9"/><ellipse cx="258" cy="57" rx="10" ry="6" fill="#fff" opacity=".9"/>';}
+  s+='<path d="M265 34V114M212 74H318" stroke="#fff" stroke-width="5"/><path d="M200 24h130" stroke="#c0392b" stroke-width="6" stroke-linecap="round"/><path d="M204 26q10 50 0 98M326 26q-10 50 0 98" fill="#ff8fab" opacity=".85"/>';
+  /* name plate + paw picture */
+  s+='<rect x="18" y="34" width="164" height="40" rx="10" fill="#8d5a3b"/><rect x="22" y="38" width="156" height="32" rx="8" fill="#fff7e3"/><text x="100" y="59" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="15" fill="#8d5a3b" textLength="'+Math.min(146,40+d.name.length*9)+'" lengthAdjust="spacingAndGlyphs">Nhà của '+esc(d.name.slice(0,14))+'</text>';
+  s+='<rect x="64" y="92" width="62" height="62" rx="6" fill="#ffcf4d" stroke="#b07a12" stroke-width="3"/><g fill="#8d5a3b"><ellipse cx="95" cy="130" rx="12" ry="10"/><circle cx="80" cy="114" r="5"/><circle cx="91" cy="107" r="5"/><circle cx="103" cy="107" r="5"/><circle cx="112" cy="115" r="5"/></g>';
+  /* floor */
+  s+='<rect y="210" width="360" height="120" fill="url(#rf)"/>';for(let y=226;y<330;y+=22)s+='<path d="M0 '+y+'H360" stroke="#a66c39" stroke-width="1.5" opacity=".6"/>';
+  s+='<rect y="206" width="360" height="8" fill="#a66c39"/><ellipse cx="180" cy="282" rx="130" ry="32" fill="#6c8ebf" opacity=".9"/><ellipse cx="180" cy="282" rx="112" ry="25" fill="none" stroke="#9db6dd" stroke-width="3" stroke-dasharray="6 6"/>';
+  /* bed */
+  s+='<ellipse cx="62" cy="268" rx="'+(bedW/2+6)+'" ry="22" fill="#c0392b"/><ellipse cx="62" cy="264" rx="'+(bedW/2-4)+'" ry="14" fill="#ffb3c1"/>';
+  /* bowl */
+  s+='<ellipse cx="300" cy="278" rx="30" ry="9" fill="#000" opacity=".15"/><path d="M272 262h56l-7 16h-42z" fill="#3a86ff"/><ellipse cx="300" cy="262" rx="28" ry="7" fill="#5aa0ff"/>'+(bowlFull?'<ellipse cx="300" cy="261" rx="22" ry="5" fill="#b07a40"/><circle cx="292" cy="259" r="2.5" fill="#8d5a2b"/><circle cx="302" cy="258" r="2.5" fill="#8d5a2b"/><circle cx="310" cy="260" r="2.5" fill="#8d5a2b"/>':'<ellipse cx="300" cy="262" rx="22" ry="5" fill="#2d6fd6"/>')+'<text x="300" y="275" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">DOG</text>';
+  return s+'</svg>';
+}
+let roomT=null;
+function openRoom(){
+  if(!S.dog)return;$('roomOv').hidden=false;drawRoom();
+  clearInterval(roomT);roomT=setInterval(()=>{if($('roomOv').hidden){clearInterval(roomT);return}roomInfo()},1000);
+}
+const isNight=()=>{const h=new Date().getHours();return h>=21||h<6};
+function drawRoom(){
+  const d=S.dog;$('roomBg').innerHTML=roomSVG();
+  const sl=isNight();$('roomDog').innerHTML=dogSVG(d.stage,d.full,false,sl);$('roomDog').classList.toggle('sleep',sl);
+  $('zzz').hidden=!sl;roomInfo();
+}
+function roomInfo(){
+  const d=S.dog;if(!d)return;const age=Math.floor((Date.now()-(d.born||d.t))/DAY),r=STAGES[d.stage].rate,full=Math.floor(d.full);
+  $('roomInfo').innerHTML='<div class="t">'+esc(d.name)+'<span class="st">Cấp '+(d.stage+1)+'/4 · '+STAGES[d.stage].n+'</span></div><div class="full'+(full<30?' low':'')+'"><i style="width:'+Math.min(100,full)+'%"></i></div><div class="m">No '+full+'/100 · đói −'+r+' sau '+hms(d.t+DAY-Date.now())+' · '+(age?age+' ngày tuổi':'mới về nhà hôm nay')+'</div><p class="m" style="margin:6px 0 0">'+STAGES[d.stage].d+'</p>';
+}
+function heart(x,y,ch){const h=document.createElement('span');h.className='hrt';h.textContent=ch||'❤️';h.style.left=x+'px';h.style.top=y+'px';$('room').appendChild(h);setTimeout(()=>h.remove(),1400)}
+$('roomDog').addEventListener('click',e=>{
+  const R=$('room').getBoundingClientRect(),x=e.clientX-R.left,y=e.clientY-R.top,d=S.dog,sl=isNight();
+  for(let i=0;i<(sl?1:3);i++)setTimeout(()=>heart(x+rnd(-30,30),y+rnd(-20,10),sl?'💤':'❤️'),i*120);
+  const g=$('roomDog');g.classList.remove('happy');void g.offsetWidth;g.classList.add('happy');
+  toast(sl?esc(d.name)+' đang ngủ say… suỵt!':d.full<30?esc(d.name)+' vẫy đuôi yếu ớt — bé đang đói, đi tìm thức ăn nhé!':esc(d.name)+' thích được vuốt ve lắm! ❤️');
+});
+$('ball').addEventListener('click',()=>{
+  const b=$('ball'),g=$('roomDog');if(isNight()){toast(esc(S.dog.name)+' đang ngủ, mai chơi tiếp nhé!');return}
+  b.classList.remove('roll');void b.offsetWidth;b.classList.add('roll');
+  setTimeout(()=>{g.classList.remove('jump');void g.offsetWidth;g.classList.add('jump')},350);
+  setTimeout(()=>toast(esc(S.dog.name)+' bắt được bóng rồi! 🎾'),900);
+});
+$('roomX').addEventListener('click',()=>{$('roomOv').hidden=true});
+$('openRoom').addEventListener('click',openRoom);
 
 /* ---------- start ---------- */
 dogTick();if(S.dog&&S.bag){const left=Object.entries(S.bag).filter(([k,v])=>v>0&&fd(k));S.bag={};let n=0;left.forEach(([k,v])=>{const F=fd(k);for(let i=0;i<v;i++){S.dog.full+=F.v;n+=F.v}});while(S.dog.full>100&&S.dog.stage<3){S.dog.full-=100;S.dog.stage++}if(S.dog.stage===3&&S.dog.full>100)S.dog.full=100;save()}
