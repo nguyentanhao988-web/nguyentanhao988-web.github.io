@@ -31,7 +31,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <style>
 .app{position:relative;height:100dvh;overflow:hidden}
 #map{position:absolute;inset:0;background:#f2efe6;z-index:0}
-.leaflet-tile-pane{filter:saturate(1.15) contrast(1.02)}
+.leaflet-tile-pane{filter:saturate(.7) brightness(1.07) contrast(.92)}
 .top{position:absolute;z-index:900;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;background:rgba(20,71,47,.93);color:#fff;border-radius:18px;padding:6px 8px 6px 6px;box-shadow:0 6px 20px rgba(0,0,0,.28)}
 .top h1{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .top .sub{font-size:12px;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -121,7 +121,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <div id="spot"><div class="grow m">Đang tải…</div></div>
     <div class="ani" id="ani"></div>
     <div class="acts"><button class="p" id="grab" disabled>Chọn một huy hiệu trên bản đồ</button><button class="s" id="feedB">⚡ Hồi</button></div>
-    <div class="attr">Bản đồ © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attributions">CARTO</a></div>
+    <div class="attr">Bản đồ © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></div>
   </div>
 </div>
 
@@ -438,7 +438,7 @@ function initMap(){
     g.strokeStyle='#ffd88a';g.lineWidth=3;g.beginPath();if(co.y%3===0){g.moveTo(0,1.5);g.lineTo(256,1.5)}if(co.x%3===0){g.moveTo(1.5,0);g.lineTo(1.5,256)}g.stroke();
     return c}});
   map=L.map('map',{zoomControl:false,attributionControl:false}).setView([S.lat,S.lon],17);
-  const osm=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_labels_under/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,attribution:'© OpenStreetMap · © CARTO'}).addTo(map);
+  const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
   let ok=false,err=0;osm.on('tileload',()=>ok=true);
   osm.on('tileerror',()=>{if(!ok&&++err>=2&&!fake){fake=true;map.removeLayer(osm);new Fake().addTo(map);hint()}});
   map.on('click',()=>{if(gps&&sel!==null){sel=null;drawMarkers();bottom()}});
