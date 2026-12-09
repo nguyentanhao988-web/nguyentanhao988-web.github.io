@@ -30,7 +30,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <body>
 <style>
 .app{position:relative;height:100dvh;overflow:hidden}
-#map{position:absolute;inset:0;background:#e9e3d3;z-index:0}
+#map{position:absolute;inset:0;background:#f2efe6;z-index:0}
+.leaflet-tile-pane{filter:saturate(1.15) contrast(1.02)}
 .top{position:absolute;z-index:900;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;background:rgba(20,71,47,.93);color:#fff;border-radius:18px;padding:6px 8px 6px 6px;box-shadow:0 6px 20px rgba(0,0,0,.28)}
 .top h1{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .top .sub{font-size:12px;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -120,7 +121,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <div id="spot"><div class="grow m">Đang tải…</div></div>
     <div class="ani" id="ani"></div>
     <div class="acts"><button class="p" id="grab" disabled>Chọn một huy hiệu trên bản đồ</button><button class="s" id="feedB">⚡ Hồi</button></div>
-    <div class="attr">Bản đồ © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></div>
+    <div class="attr">Bản đồ © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attributions">CARTO</a></div>
   </div>
 </div>
 
@@ -427,9 +428,17 @@ function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clear
 let map=null,gps=false,follow=true,T=null,meM,meC,layer,started=false,fake=false;
 const meHtml=()=>'<div class="me">'+(S.walk?'<i>'+am(S.walk).e+'</i>':'')+'</div>';
 function initMap(){
-  const Fake=L.GridLayer.extend({createTile(co){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),h=(i,j)=>{const v=Math.sin(i*127.1+j*311.7+co.z)*43758.5;return v-Math.floor(v)};g.fillStyle='#f7f2e6';g.fillRect(0,0,256,256);for(let i=0;i<4;i++)for(let j=0;j<4;j++){const v=h(co.x*4+i,co.y*4+j);g.fillStyle=v<.25?'#b7dfa5':v>.93?'#a8d5f0':'#e6dcc4';g.beginPath();g.roundRect(i*64+6,j*64+6,52,52,6);g.fill()}return c}});
+  const Fake=L.GridLayer.extend({createTile(co){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),h=(i,j,k=0)=>{const v=Math.sin(i*127.1+j*311.7+co.z*7.3+k*91.7)*43758.5;return v-Math.floor(v)};
+    g.fillStyle='#fbf9f4';g.fillRect(0,0,256,256);
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++){const v=h(co.x*4+i,co.y*4+j),x=i*64+5,y=j*64+5,w=54;
+      if(v>.93){g.fillStyle='#aad8f0';g.beginPath();g.roundRect(x-5,y-5,w+10,w+10,4);g.fill();continue}
+      g.fillStyle=v<.25?'#c9e8b5':'#efe9dc';g.beginPath();g.roundRect(x,y,w,w,9);g.fill();
+      if(v<.25){g.fillStyle='#9fd38a';for(let k=0;k<4;k++){g.beginPath();g.arc(x+10+h(i,j,k)*34,y+10+h(j,i,k+3)*34,6,0,7);g.fill()}}
+      else{g.fillStyle='#e4dccb';g.beginPath();g.roundRect(x+8,y+8,w-16,w-16,6);g.fill()}}
+    g.strokeStyle='#ffd88a';g.lineWidth=3;g.beginPath();if(co.y%3===0){g.moveTo(0,1.5);g.lineTo(256,1.5)}if(co.x%3===0){g.moveTo(1.5,0);g.lineTo(1.5,256)}g.stroke();
+    return c}});
   map=L.map('map',{zoomControl:false,attributionControl:false}).setView([S.lat,S.lon],17);
-  const osm=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+  const osm=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_labels_under/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,attribution:'© OpenStreetMap · © CARTO'}).addTo(map);
   let ok=false,err=0;osm.on('tileload',()=>ok=true);
   osm.on('tileerror',()=>{if(!ok&&++err>=2&&!fake){fake=true;map.removeLayer(osm);new Fake().addTo(map);hint()}});
   map.on('click',()=>{if(gps&&sel!==null){sel=null;drawMarkers();bottom()}});
