@@ -75,6 +75,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .full{height:12px;border-radius:9px;background:var(--line);overflow:hidden;margin:6px 0 3px}
 .full i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ffb347,#3dbb6e);transition:width .5s}
 .full.low i{background:linear-gradient(90deg,#e5484d,#ff9f43)}
+.full{position:relative}
+.gain{position:absolute;right:6px;top:-6px;font:800 15px/1 "Baloo 2",sans-serif;color:#e8590c;text-shadow:0 1px 0 #fff,0 0 6px #fff;animation:gain 1.5s ease-out forwards;pointer-events:none}
+@keyframes gain{from{opacity:0;transform:translateY(8px) scale(.7)}20%{opacity:1;transform:translateY(-6px) scale(1.15)}to{opacity:0;transform:translateY(-34px)}}
+.full{overflow:visible}.full i{overflow:hidden}
+.dog .pt.yum svg{animation:yum .6s ease-in-out 2}
+@keyframes yum{50%{transform:scale(1.12) rotate(-4deg)}}
+.near{margin-top:10px;padding:9px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);font-size:14px;text-align:center}
 .bag{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:10px}
 .bag button{position:relative;min-height:0;padding:6px 2px 5px;border-radius:14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:1px}
 .bag .e{font-size:24px;line-height:1.1}.bag .v{font-size:11px;font-weight:800;color:#e8590c}.bag .c{position:absolute;top:-7px;right:-4px;min-width:20px;height:20px;border-radius:99px;background:var(--g);color:#fff;font-size:11px;font-weight:800;line-height:20px;padding:0 5px}
@@ -393,8 +400,8 @@ function loop(now){
   meM.setLatLng([S.lat,S.lon]);meC.setLatLng([S.lat,S.lon]);
   if(follow&&(!lastPan||dm(lastPan,S)>1)){centerMe(false);lastPan={lat:S.lat,lon:S.lon}}
   /* walk over food to pick it up */
-  if(S.dog){let got=null;S.foods=S.foods.filter(f=>{if(dist(f)<PICK){S.bag[f.id]=(S.bag[f.id]||0)+1;S.ftaken[f.key]=1;got=f;return false}return true});
-    if(got){const F=fd(got.id);draw();render();toast('Nhặt được '+F.e+' '+F.n+' (+'+F.v+' no)');save()}}
+  if(S.dog){let got=null;S.foods=S.foods.filter(f=>{if(dist(f)<PICK){S.ftaken[f.key]=1;got=f;return false}return true});
+    if(got){draw();eat(got.id)}}
   if(now-lastLive>500){lastLive=now;dogTick();live()}
   if(now-lastSave>2000){lastSave=now;save()}
   requestAnimationFrame(loop);
@@ -411,8 +418,8 @@ function render(){
     h='<div class="dog"><div class="pt">'+dogSVG(0,60,true)+'</div><div class="grow"><div class="t">Một chú chó hoang ở gần!</div><div class="m" id="wDist">Đang tìm…</div><div class="m">Đi tới gần (dưới '+RANGE+' m) rồi dùng 🌀 Vòng Thu Phục.</div></div></div><button class="p act" id="capBtn" disabled>Đang tìm chó hoang…</button>';
   }else{
     const d=S.dog,full=Math.floor(d.full);
-    h='<div class="dog"><div class="pt" id="dPic">'+dogSVG(d.stage,d.full)+'</div><div class="grow"><div class="t">'+esc(d.name)+'<span class="st">Cấp '+(d.stage+1)+' · '+STAGES[d.stage].n+'</span></div><div class="full'+(full<30?' low':'')+'"><i style="width:'+Math.min(100,full)+'%"></i></div><div class="m" id="dInfo"></div></div></div>';
-    h+='<div class="bag">'+FOODS.map(f=>{const c=S.bag[f.id]||0;return '<button data-f="'+f.id+'" class="'+(f.gold?'gold':'')+'"'+(c?'':' disabled')+' aria-label="Cho ăn '+f.n+'">'+(c?'<span class="c">'+c+'</span>':'')+'<span class="e">'+f.e+'</span><span class="v">+'+f.v+'</span></button>'}).join('')+'</div>';
+    h='<div class="dog"><div class="pt" id="dPic">'+dogSVG(d.stage,d.full)+'</div><div class="grow"><div class="t">'+esc(d.name)+'<span class="st">Cấp '+(d.stage+1)+' · '+STAGES[d.stage].n+'</span></div><div class="full'+(full<30?' low':'')+'" id="fullBar"><i style="width:'+Math.min(100,full)+'%"></i></div><div class="m" id="dInfo"></div></div></div>';
+    h+='<div class="near" id="near"></div>';
   }
   h+='<div class="attr">Bản đồ © <a href="https://openfreemap.org">OpenFreeMap</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></div>';
   B.innerHTML=h;live();
@@ -421,23 +428,26 @@ function live(){
   if(!S.dog){const b=$('capBtn'),w=$('wDist');if(!b)return;
     if(!S.wild){b.disabled=true;b.textContent='Đang tìm chó hoang…';return}
     const d=Math.round(dist(S.wild));w.textContent='Còn '+d+' m';const ok=d<=RANGE;b.disabled=!ok;b.classList.toggle('ready',ok);b.textContent=ok?'🌀 Dùng Vòng Thu Phục':'Còn '+Math.max(0,d-RANGE)+' m nữa';return}
+  const nr=$('near');if(nr){let b=null,bd=1e9;S.foods.forEach(f=>{const x=dist(f);if(x<bd){bd=x;b=f}});
+    nr.innerHTML=b?'Thức ăn gần nhất: <b>'+fd(b.id).e+' '+fd(b.id).n+' +'+fd(b.id).v+'</b> · <span style="white-space:nowrap">còn '+Math.round(bd)+' m</span>':(map&&map.getZoom()<15?'Phóng to bản đồ để thấy thức ăn':'Đi dạo để tìm thức ăn quanh đây')}
   const d=S.dog,el=$('dInfo');if(!el)return;const r=STAGES[d.stage].rate,next=d.t+DAY-Date.now();
   el.textContent='No '+Math.floor(d.full)+'/100 · đói −'+r+' sau '+hms(next)+(d.full<=0?' · đang đói lả!':'');
 }
 $('bottom').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.id==='capBtn')openCapture();
-  if(t.dataset.f)feed(t.dataset.f);
 });
-function feed(id){
-  const F=fd(id),d=S.dog;if(!d||!(S.bag[id]>0))return;
-  S.bag[id]--;d.full+=F.v;let evo=false;
+/* food found on the map goes straight into the fullness bar */
+function eat(id){
+  const F=fd(id),d=S.dog;if(!d)return;
+  d.full+=F.v;let evo=false;
   while(d.full>100&&d.stage<3){d.full-=100;d.stage++;evo=true}
   if(d.stage===3&&d.full>100)d.full=100;
   save();render();setMe();
+  const bar=$('fullBar');if(bar){const g=document.createElement('span');g.className='gain';g.textContent='+'+F.v+' '+F.e;bar.appendChild(g);setTimeout(()=>g.remove(),1500)}
+  const p=$('dPic');if(p){p.classList.remove('yum');void p.offsetWidth;p.classList.add('yum')}
   if(evo)showMsg(d.stage,'Tiến hoá: '+STAGES[d.stage].n+'!',esc(d.name)+' đã lên cấp '+(d.stage+1)+'/4. '+STAGES[d.stage].d+' Điểm no còn '+Math.floor(d.full)+'/100.');
-  else toast(F.e+' '+esc(d.name)+' ăn '+F.n+': +'+F.v+' → no '+Math.floor(d.full)+'/100');
-  const p=$('dPic');if(p){p.classList.remove('big','in');void p.offsetWidth}
+  else toast(F.e+' '+F.n+': '+esc(d.name)+' +'+F.v+' no → '+Math.floor(d.full)+'/100');
 }
 
 /* ---------- capture mini-game ---------- */
@@ -468,7 +478,7 @@ function showMsg(stage,title,desc,askName){
 }
 $('mGo').addEventListener('click',()=>{if(msgName&&S.dog){S.dog.name=($('mName').value.trim()||'Cún').slice(0,16);save();render();hint()}$('msg').hidden=true});
 $('help').addEventListener('click',()=>{
-  let h='<h3>Luật chơi</h3><p class="m" style="text-align:left">1. Tìm chú chó hoang trên bản đồ, đi tới gần và dùng 🌀 Vòng Thu Phục (3 lần ném).<br>2. Mỗi ngày chó mất 1 điểm no vì đói (Lão Khuyển mất 3).<br>3. Đi bộ theo GPS tới thức ăn để nhặt, rồi chạm vào món trong túi để cho chó ăn.<br>4. No tối đa 100. Vượt quá 100 thì chó tiến hoá lên cấp mới và giữ phần dư.</p>';
+  let h='<h3>Luật chơi</h3><p class="m" style="text-align:left">1. Tìm chú chó hoang trên bản đồ, đi tới gần và dùng 🌀 Vòng Thu Phục (3 lần ném).<br>2. Mỗi ngày chó mất 1 điểm no vì đói (Lão Khuyển mất 3).<br>3. Đi bộ theo GPS tới thức ăn: điểm được cộng ngay vào thanh no của chó.<br>4. No tối đa 100. Vượt quá 100 thì chó tiến hoá lên cấp mới và giữ phần dư.</p>';
   h+='<h4>4 cấp tiến hoá</h4><div class="stg">'+STAGES.map((s_,i)=>'<div>'+dogSVG(i,80)+'<b>'+(i+1)+'. '+s_.n+'</b><br><span class="m">−'+s_.rate+'/ngày</span></div>').join('')+'</div>';
   h+='<h4>Thức ăn cho chó</h4><table>'+FOODS.map(f=>'<tr><td>'+(f.gold?'✨':'')+f.e+' '+f.n+(f.gold?' (rất hiếm)':'')+'</td><td>+'+f.v+' no</td></tr>').join('')+'</table>';
   h+='<button class="p act" id="rX">Đã hiểu</button>';
@@ -477,7 +487,8 @@ $('help').addEventListener('click',()=>{
 $('rulesOv').addEventListener('click',e=>{if(e.target.id==='rX'||e.target.id==='rulesOv')$('rulesOv').hidden=true});
 
 /* ---------- start ---------- */
-dogTick();render();
+dogTick();if(S.dog&&S.bag){const left=Object.entries(S.bag).filter(([k,v])=>v>0&&fd(k));S.bag={};let n=0;left.forEach(([k,v])=>{const F=fd(k);for(let i=0;i<v;i++){S.dog.full+=F.v;n+=F.v}});while(S.dog.full>100&&S.dog.stage<3){S.dog.full-=100;S.dog.stage++}if(S.dog.stage===3&&S.dog.full>100)S.dog.full=100;save()}
+render();
 if(window.L)locate();else $('hint').textContent='Không tải được thư viện bản đồ. Hãy mở lại trang.';
 try{if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js')}catch(e){}
 }
