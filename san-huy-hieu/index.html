@@ -7,6 +7,11 @@
 <meta name="claude:search" content="Trò chơi săn 5000 huy hiệu địa danh nổi tiếng khắp thế giới trên bản đồ 2D theo vị trí hiện tại: đi đến điểm săn, dùng đúng con vật để săn 6 mảnh và ráp thành huy hiệu lấp lánh có cờ quốc gia. Huy hiệu gồm di sản thế giới UNESCO và các thành phố lớn, chia độ hiếm Đồng, Bạc, Vàng, Kim cương, Huyền thoại, có tủ trưng bày theo quốc gia. Giống game định vị kiểu Pokémon GO.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.9.0/dist/maplibre-gl.css">
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preload" href="data/badges.json" as="fetch" crossorigin>
+<link rel="preload" href="data/countries.json" as="fetch" crossorigin>
+<link rel="preload" href="data/geo.json" as="fetch" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -426,12 +431,15 @@ function mapStyle(){
 /* street names need the label font; add them only once the font loads, so a font hiccup never blanks the map */
 const NAMES_LAYER={id:'names',type:'symbol',source:'omt','source-layer':'transportation_name',minzoom:15,filter:['!',['in',['get','class'],['literal',['path','rail','transit','ferry']]]],layout:{'symbol-placement':'line','text-field':NAME,'text-font':['Noto Sans Regular'],'text-size':12,'text-max-angle':30},paint:{'text-color':'#3d4248','text-halo-color':'#ffffff','text-halo-width':1.6}};
 function addNames(){fetch('https://tiles.openfreemap.org/fonts/Noto%20Sans%20Regular/0-255.pbf').then(r=>{if(r.ok&&gm&&!gm.getLayer('names')){const go=()=>{try{gm.addLayer(NAMES_LAYER)}catch(e){}};gm.isStyleLoaded()?go():gm.once('load',go)}}).catch(()=>{})}
+/* rebuild the safety index shortly after new map pieces arrive or the view moves */
+let idxT=null;
+function idxSoon(){if(fake||!gm)return;clearTimeout(idxT);idxT=setTimeout(()=>{if(!glOK){try{glOK=gm.querySourceFeatures('omt',{sourceLayer:'transportation'}).length>0}catch(e){}}if(glOK)buildIndex()},250)}
 function initGL(){
   if(!window.maplibregl||!L.maplibreGL){goFake();return}
   try{gl=L.maplibreGL({style:mapStyle(),attributionControl:false,interactive:false}).addTo(map);gm=gl.getMaplibreMap()}catch(e){goFake();return}
   /* only map-data failures count (missing label fonts do not) */
   gm.on('error',e=>{const m=String(e&&e.error&&e.error.message||'');if(!glOK&&!/glyph|font|pbf.*fonts/i.test(m)&&(e.sourceId==='omt'||/tile|source|planet|layers/i.test(m)||!m))if(++glErr>=3)goFake()});
-  gm.on('idle',()=>{if(fake)return;if(!glOK){try{glOK=gm.querySourceFeatures('omt',{sourceLayer:'transportation'}).length>0}catch(e){}}if(glOK)buildIndex()});
+  gm.on('idle',idxSoon);gm.on('sourcedata',e=>{if(e.sourceId==='omt')idxSoon()});map.on('moveend',idxSoon);
   addNames();
   setTimeout(()=>{if(!glOK)goFake()},12000);
 }
@@ -448,7 +456,7 @@ function buildIndex(){
   q('transportation',ft=>{const p=ft.properties,cl=p.class,tun=p.brunnel==='tunnel';if(tun)return;
     const r=/^(rail|transit)$/.test(cl)?40:MAJOR.test(cl)?30:cl==='secondary'?20:cl==='tertiary'?10:0;
     const safe=/^(minor|service|track|path)$/.test(cl)&&p.subclass!=='steps'&&p.access!=='no';
-    lines(ft.geometry).forEach(ln=>{for(let n=1;n<ln.length;n++){const a=P(ln[n-1]),bb=P(ln[n]);if(r)addHz(a,bb,r);if(safe){const k=Math.floor(((a.lat+bb.lat)/2)/CELL)+':'+Math.floor(((a.lon+bb.lon)/2)/CELL);(I.anc[k]=I.anc[k]||[]).push([a,bb])}}})});
+    lines(ft.geometry).forEach(ln=>{for(let n=1;n<ln.length;n++){const a=P(ln[n-1]),bb=P(ln[n]);if(r)addHz(a,bb,r);if(safe){/* long straight pieces are cut into ~40 m bits so every area along the street gets its share */const n_=Math.max(1,Math.ceil(dm(a,bb)/40));for(let q=0;q<n_;q++){const u={lat:a.lat+(bb.lat-a.lat)*q/n_,lon:a.lon+(bb.lon-a.lon)*q/n_},v={lat:a.lat+(bb.lat-a.lat)*(q+1)/n_,lon:a.lon+(bb.lon-a.lon)*(q+1)/n_},k=Math.floor(((u.lat+v.lat)/2)/CELL)+':'+Math.floor(((u.lon+v.lon)/2)/CELL);(I.anc[k]=I.anc[k]||[]).push([u,v])}}}})});
   q('waterway',ft=>{if(ft.properties.brunnel==='tunnel')return;const r=/^(river|canal)$/.test(ft.properties.class)?25:12;lines(ft.geometry).forEach(ln=>{for(let n=1;n<ln.length;n++)addHz(P(ln[n-1]),P(ln[n]),r)})});
   const area=(ring,edge)=>{const R_=ring.map(P);let s=90,n_=-90,w=180,e=-180;R_.forEach(p=>{s=Math.min(s,p.lat);n_=Math.max(n_,p.lat);w=Math.min(w,p.lon);e=Math.max(e,p.lon)});I.areas.push({ring:R_,s,n:n_,w,e});if(edge)for(let n=1;n<R_.length;n++)addHz(R_[n-1],R_[n],edge)};
   q('water',ft=>{if(ft.properties.brunnel==='tunnel')return;lines(ft.geometry).forEach(r=>area(r,15))});
@@ -543,17 +551,25 @@ function drawMarkers(){
     m.on('click',()=>{sel=i;if(!gps){T={lat:s.lat,lon:s.lon};follow=true}drawMarkers();render()});layer.addLayer(m)});
   S.bs.forEach(b=>layer.addLayer(L.marker([b.lat,b.lon],{icon:L.divIcon({className:'',html:'<div class="bry">🍓<b>+'+b.v+'</b></div>',iconSize:[26,26]}),interactive:false})));
 }
-function start(lat,lon,isGps){
-  if(started)return;started=true;gps=isGps;
-  if(isGps||S.lat==null){S.lat=lat;S.lon=lon}
+function start(lat,lon){
+  if(started)return;started=true;
+  if(S.lat==null){S.lat=lat;S.lon=lon}
   initMap();
   map.on('moveend zoomend',()=>{regen();if(BD.length&&!curSpot())header()});regen(true);
-  if(isGps)navigator.geolocation.watchPosition(p=>{S.lat=p.coords.latitude;S.lon=p.coords.longitude},()=>{},{enableHighAccuracy:true,maximumAge:2000});
   requestAnimationFrame(loop);
 }
+/* show the map right away (last place / rough fix), then switch to precise GPS when it arrives */
 function locate(){
-  try{navigator.geolocation.getCurrentPosition(p=>start(p.coords.latitude,p.coords.longitude,true),()=>start(S.lat??HOME.lat,S.lon??HOME.lon,false),{enableHighAccuracy:true,timeout:7000})}catch(e){start(S.lat??HOME.lat,S.lon??HOME.lon,false)}
-  setTimeout(()=>start(S.lat??HOME.lat,S.lon??HOME.lon,false),9000);
+  let fixed=false;
+  const onFix=p=>{const q={lat:p.coords.latitude,lon:p.coords.longitude};
+    if(!started){S.lat=q.lat;S.lon=q.lon;start(q.lat,q.lon)}
+    const far=dm(S,q)>2000;S.lat=q.lat;S.lon=q.lon;
+    if(!gps){gps=true;T=null;follow=true;lastPan=null;hint();if(far&&map)map.setView([q.lat,q.lon],17,{animate:false})}fixed=true};
+  try{
+    navigator.geolocation.watchPosition(onFix,()=>{if(!started)start(S.lat??HOME.lat,S.lon??HOME.lon)},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+    if(S.lat==null)navigator.geolocation.getCurrentPosition(onFix,()=>{},{enableHighAccuracy:false,maximumAge:600000,timeout:3000});
+  }catch(e){}
+  if(S.lat!=null)start(S.lat,S.lon);else setTimeout(()=>{if(!started)start(HOME.lat,HOME.lon)},3500);
 }
 function centerMe(anim){const z=map.getZoom(),bh=$('bottom').offsetHeight+8,th=$('hb').closest('.top').offsetHeight+8,pt=map.project([S.lat,S.lon],z).add([0,(bh-th)/2]);map.setView(map.unproject(pt,z),z,{animate:anim})}
 const bro=new ResizeObserver(()=>document.documentElement.style.setProperty('--bh',$('bottom').offsetHeight+'px'));bro.observe($('bottom'));
@@ -776,14 +792,16 @@ $('winGo').addEventListener('click',()=>{
 });
 
 /* ---------- boot ---------- */
+if(window.L)locate();else $('hint').textContent='Không tải được thư viện bản đồ. Hãy mở lại trang.';
 (async()=>{
   try{
     const [b,c,g]=await Promise.all([fetch('data/badges.json').then(r=>r.json()),fetch('data/countries.json').then(r=>r.json()),fetch('data/geo.json').then(r=>r.json())]);
     BD=b;CT=c;buildGeo(g);pools();
   }catch(e){$('panel').innerHTML='<p class="m">Không tải được dữ liệu huy hiệu. Hãy mở lại trang.</p>';return}
-  save();render();
-  if(window.L)locate();else $('hint').textContent='Không tải được thư viện bản đồ. Hãy mở lại trang.';
+  save();render();lastSig='';regen(true);
 })();
+/* 3) keep libraries, data and map pieces on the phone so the next opening is instant (real website only) */
+try{if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js')}catch(e){}
 }
 </script>
 </body>
