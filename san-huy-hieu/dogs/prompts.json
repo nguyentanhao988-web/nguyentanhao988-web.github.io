@@ -1,0 +1,15 @@
+{
+  "style": "adorable 3D animated movie style render, ultra cute puppy that looks like a real dog, soft realistic fluffy fur with fine hair detail, big shiny round dark eyes, tiny black wet nose, soft studio lighting, full body, centered, isolated on a pure plain white background, no shadow, no text, no frame",
+  "stages": [
+    "tiny newborn shiba inu puppy, very chubby and round, extra fluffy cream and orange fur like a cotton ball, short stubby legs, small pink tongue",
+    "young playful shiba inu puppy, orange and cream fur, mischievous happy face with tongue out, curly fluffy tail, small red collar with a gold bell",
+    "strong brave adult shiba inu dog, confident heroic expression, thick orange and cream fur, blue bandana around the neck, proud posture",
+    "gentle old senior shiba inu dog, grey and white muzzle, kind droopy sleepy eyes, slightly faded orange fur, small knitted green scarf, calm and sweet"
+  ],
+  "poses": {
+    "idle": "sitting and facing the viewer, happy smile, tail visible",
+    "walk": "side view walking to the right, one front paw lifted, tail up and wagging, happy",
+    "sleep": "curled up sleeping peacefully on the ground, eyes closed, tail wrapped around the body",
+    "play": "jumping playfully with a small red ball, joyful open mouth, ears up"
+  }
+}

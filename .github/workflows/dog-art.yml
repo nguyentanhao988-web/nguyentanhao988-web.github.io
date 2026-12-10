@@ -1,0 +1,27 @@
+name: Tao hinh cho 3D
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'Chi tao lai hinh nay (vd: 2_walk 3_sleep). De trong = tao tat ca'
+        required: false
+  push:
+    paths: ['san-huy-hieu/dogs/prompts.json']
+permissions:
+  contents: write
+concurrency: dog-art
+jobs:
+  art:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install pillow
+      - run: python san-huy-hieu/dogs/make.py ${{ github.event.inputs.only }}
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add san-huy-hieu/dogs/*.png
+          git diff --cached --quiet || (git commit -m "Them hinh cho 3D" && git pull --rebase && git push)
