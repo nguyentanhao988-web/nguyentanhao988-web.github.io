@@ -42,7 +42,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .hint.off{opacity:0}
 #loc{position:absolute;z-index:900;right:12px;bottom:calc(var(--bh,230px) + 18px);width:48px;height:48px;padding:0;font-size:22px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:50%;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .me{position:relative;width:24px;height:24px;border-radius:50%;background:#1f7fc4;border:4px solid #fff;box-shadow:0 0 0 8px rgba(31,127,196,.25),0 2px 6px rgba(0,0,0,.4)}
-.me i{position:absolute;left:14px;top:-26px;width:34px;height:34px;font-style:normal;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}.me i svg{width:100%;height:100%}
+.me i{position:absolute;left:12px;top:-34px;width:44px;height:44px;transform-origin:50% 90%;font-style:normal;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}.me i svg{width:100%;height:100%}
 .wild{position:relative;width:64px;height:64px}
 .wild svg{width:100%;height:100%;filter:drop-shadow(0 4px 4px rgba(0,0,0,.3));animation:sniff 1.6s ease-in-out infinite}
 .wild::before{content:"";position:absolute;inset:4px;border-radius:50%;animation:pulse 1.6s infinite}
@@ -135,6 +135,33 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @keyframes roll{50%{transform:translate(-90px,-70px) rotate(-360deg)}100%{transform:translate(0,0) rotate(-720deg)}}
 .hrt{position:absolute;font-size:24px;pointer-events:none;animation:hrt 1.4s ease-out forwards}
 @keyframes hrt{from{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1;transform:translateY(-10px) scale(1.2)}to{opacity:0;transform:translateY(-70px)}}
+.dimg{width:100%;height:100%;object-fit:contain;display:block}
+.me i.walking{animation:wag .28s ease-in-out infinite alternate}
+@keyframes wag{from{transform:rotate(-9deg) translateY(0)}to{transform:rotate(9deg) translateY(-3px)}}
+.stg .sp{display:block;aspect-ratio:1;background:#fff3d6;border-radius:14px}.stg .sp svg,.stg .sp img{width:100%;height:100%}
+.rdog img{filter:drop-shadow(0 6px 6px rgba(0,0,0,.25))}
+.rdog.a-wiggle{animation:wig .35s ease-in-out 3}
+.rdog.a-spin{animation:spin1 .9s ease-in-out}
+.rdog.a-stand{animation:stand .9s ease-out}
+.rdog.a-yawn{animation:yawn 1.6s ease-in-out}
+.rdog.a-roll{animation:roll1 .9s ease-in-out}
+.rdog.a-hop2{animation:hop .45s ease-out 2}
+.rdog.a-proud{animation:stand .9s ease-out}
+.rdog.a-nod{animation:nod .75s ease-in-out 2}
+.rdog.a-tumble{animation:tumble 1.1s ease-in-out}
+.rdog.a-zoom{animation:zoom 1.1s ease-in-out}
+.rdog.a-leap{animation:leap 1.1s cubic-bezier(.2,.8,.3,1)}
+.rdog.a-slow{animation:slow 2s ease-in-out}
+@keyframes spin1{50%{transform:rotate(180deg) scale(1.05)}to{transform:rotate(360deg)}}
+@keyframes stand{40%{transform:translateY(-8px) scale(1.08)}}
+@keyframes yawn{30%{transform:scale(1.04,.96)}60%{transform:rotate(-4deg)}}
+@keyframes roll1{30%{transform:rotate(-90deg) translateY(10px)}60%{transform:rotate(-200deg) translateY(10px)}to{transform:rotate(-360deg)}}
+@keyframes hop{50%{transform:translateY(-22%)}}
+@keyframes nod{50%{transform:rotate(5deg) translateY(3px)}}
+@keyframes tumble{30%{transform:translate(50%,-15%) rotate(20deg)}55%{transform:translate(70%,5%) rotate(160deg)}80%{transform:translate(40%,0) rotate(340deg)}}
+@keyframes zoom{20%{transform:translate(70%,0)}40%{transform:translate(-60%,0) scaleX(-1)}60%{transform:translate(60%,-10%)}}
+@keyframes leap{45%{transform:translate(55%,-55%) rotate(-12deg) scale(1.05)}}
+@keyframes slow{40%{transform:translate(35%,4%)}70%{transform:translate(35%,10%) scale(1.02,.94)}}
 #toast{position:fixed;left:50%;top:calc(86px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:600;z-index:2100;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
 </style>
@@ -242,6 +269,39 @@ function dogSVG(stage,full=60,wild=false,sleep=false){
   if(wild)s+='<text x="'+(hx+H.r)+'" y="'+(hy-H.r+6)+'" font-size="18" font-weight="800" fill="#ff7a1a">?</text>';
   return s+'</svg>';
 }
+
+/* ---------- dog pictures: AI-made pictures in dogs/ when present, otherwise the hand-drawn dog ---------- */
+const POSES=['idle','walk','sleep','play'],AV={};
+function probeArt(){[0,1,2,3].forEach(st=>POSES.forEach(p=>{const im=new Image();im.onload=()=>{AV[st+'_'+p]=1;artReady()};im.src='dogs/'+st+'_'+p+'.png'}))}
+let artT=null;function artReady(){clearTimeout(artT);artT=setTimeout(()=>{render();setMe();if(!$('roomOv').hidden)drawRoom()},200)}
+function dogArt(stage,pose,full,wild){
+  const k=stage+'_'+pose,k2=stage+'_idle';
+  if(!wild&&(AV[k]||AV[k2]))return '<img class="dimg" alt="" src="dogs/'+(AV[k]?k:k2)+'.png">';
+  return dogSVG(stage,full==null?70:full,!!wild,pose==='sleep');
+}
+/* ---------- barks: made on the phone (no sound files); voice changes with each stage ---------- */
+let AC=null;
+function audio(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){AC=null}return AC}
+const VOICE=[
+ {f:[950,1350,760],d:.11,gap:.13,n:3,q:7,noise:.05,name:'Ẳng ẳng!'},
+ {f:[560,760,420],d:.15,gap:.17,n:2,q:5,noise:.08,name:'Gâu gâu!'},
+ {f:[300,380,210],d:.24,gap:.3,n:2,q:4,noise:.12,name:'GÂU!'},
+ {f:[240,280,170],d:.32,gap:.45,n:1,q:3,noise:.22,name:'Gừ… gâu.'}];
+function bark(stage,times){
+  const ac=audio();if(!ac)return;const v=VOICE[stage],n=times||v.n;let t=ac.currentTime+.02;
+  for(let i=0;i<n;i++){
+    const o=ac.createOscillator(),g=ac.createGain(),bp=ac.createBiquadFilter();o.type='sawtooth';bp.type='bandpass';bp.frequency.value=v.f[1]*1.6;bp.Q.value=v.q;
+    const j=1+(Math.random()-.5)*.08;o.frequency.setValueAtTime(v.f[0]*j,t);o.frequency.linearRampToValueAtTime(v.f[1]*j,t+v.d*.35);o.frequency.exponentialRampToValueAtTime(v.f[2]*j,t+v.d);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.55,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+v.d);
+    o.connect(bp);bp.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+v.d+.02);
+    /* breathy part */
+    const len=Math.floor(ac.sampleRate*v.d),buf=ac.createBuffer(1,len,ac.sampleRate),ch=buf.getChannelData(0);for(let k=0;k<len;k++)ch[k]=(Math.random()*2-1)*(1-k/len);
+    const ns=ac.createBufferSource(),ng=ac.createGain(),nf=ac.createBiquadFilter();ns.buffer=buf;nf.type='bandpass';nf.frequency.value=1800;ng.gain.value=v.noise;ns.connect(nf);nf.connect(ng);ng.connect(ac.destination);ns.start(t);
+    t+=v.gap;
+  }
+}
+function snore(){const ac=audio();if(!ac)return;const t=ac.currentTime+.02,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(90,t);o.frequency.linearRampToValueAtTime(70,t+.9);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18,t+.4);g.gain.linearRampToValueAtTime(0,t+.95);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+1)}
+document.addEventListener('pointerdown',()=>audio(),{once:true});
 
 /* ---------- saved state ---------- */
 let S=null;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
@@ -376,7 +436,8 @@ const FakeL=L.GridLayer.extend({createTile(co){const c=document.createElement('c
   return c}});
 
 let map=null,gps=false,follow=true,T=null,meM,meC,layer,started=false,fake=false;
-const meHtml=()=>'<div class="me">'+(S.dog?'<i>'+dogSVG(S.dog.stage,S.dog.full)+'</i>':'')+'</div>';
+let moving=false;
+const meHtml=()=>'<div class="me">'+(S.dog?'<i class="'+(moving?'walking':'')+'">'+dogArt(S.dog.stage,moving?'walk':'idle',S.dog.full)+'</i>':'')+'</div>';
 function initMap(){
   map=L.map('map',{zoomControl:false,attributionControl:false,maxZoom:19,minZoom:13}).setView([S.lat,S.lon],17);
   initGL();
@@ -420,12 +481,14 @@ function centerMe(anim){const z=map.getZoom(),bh=$('bottom').offsetHeight+8,th=d
 const bro=new ResizeObserver(()=>document.documentElement.style.setProperty('--bh',$('bottom').offsetHeight+'px'));bro.observe($('bottom'));
 $('loc').addEventListener('click',()=>{follow=true;if(map){lastPan=null;centerMe(true)}});
 
-let t0=performance.now(),lastSave=0,lastLive=0,lastPan=null;
+let mvFrom=null,lastMv=0,t0=performance.now(),lastSave=0,lastLive=0,lastPan=null;
 function loop(now){
   const dt=Math.min(.1,(now-t0)/1000);t0=now;
   if(T&&!gps){const d=dm(S,T),st=40*dt;if(d<=st){S.lat=T.lat;S.lon=T.lon;T=null}else{const k=st/d;S.lat+=(T.lat-S.lat)*k;S.lon+=(T.lon-S.lon)*k}}
   meM.setLatLng([S.lat,S.lon]);meC.setLatLng([S.lat,S.lon]);
   if(follow&&(!lastPan||dm(lastPan,S)>1)){centerMe(false);lastPan={lat:S.lat,lon:S.lon}}
+  /* moving? (more than ~0.6 m in the last second) -> walking pose, tail wagging */
+  if(now-lastMv>1000){const m=!!(mvFrom&&dm(mvFrom,S)>.6);mvFrom={lat:S.lat,lon:S.lon};lastMv=now;if(m!==moving){moving=m;setMe()}}
   /* walk over food to pick it up */
   if(S.dog){let got=null;S.foods=S.foods.filter(f=>{if(dist(f)<PICK){S.ftaken[f.key]=1;got=f;return false}return true});
     if(got){draw();eat(got.id)}}
@@ -446,7 +509,7 @@ function render(){
     h='<div class="dog"><div class="pt">'+dogSVG(0,60,true)+'</div><div class="grow"><div class="t">Một chú chó hoang ở gần!</div><div class="m" id="wDist">Đang tìm…</div><div class="m">Đi tới gần (dưới '+RANGE+' m) rồi dùng 🌀 Vòng Thu Phục.</div></div></div><button class="p act" id="capBtn" disabled>Đang tìm chó hoang…</button>';
   }else{
     const d=S.dog,full=Math.floor(d.full);
-    h='<div class="dog"><button class="pt" id="dPicBtn" aria-label="Vào nhà của cún" style="padding:0;min-height:0;border:0"><span id="dPic" style="display:block;width:100%;height:100%">'+dogSVG(d.stage,d.full)+'</span></button><div class="grow"><div class="t">'+esc(d.name)+'<span class="st">Cấp '+(d.stage+1)+' · '+STAGES[d.stage].n+'</span></div><div class="full'+(full<30?' low':'')+'" id="fullBar"><i style="width:'+Math.min(100,full)+'%"></i></div><div class="m" id="dInfo"></div></div></div>';
+    h='<div class="dog"><button class="pt" id="dPicBtn" aria-label="Vào nhà của cún" style="padding:0;min-height:0;border:0"><span id="dPic" style="display:block;width:100%;height:100%">'+dogArt(d.stage,'idle',d.full)+'</span></button><div class="grow"><div class="t">'+esc(d.name)+'<span class="st">Cấp '+(d.stage+1)+' · '+STAGES[d.stage].n+'</span></div><div class="full'+(full<30?' low':'')+'" id="fullBar"><i style="width:'+Math.min(100,full)+'%"></i></div><div class="m" id="dInfo"></div></div></div>';
     h+='<div class="near" id="near"></div>';
   }
   h+='<div class="attr">Bản đồ © <a href="https://openfreemap.org">OpenFreeMap</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></div>';
@@ -501,14 +564,14 @@ $('throw').addEventListener('click',()=>{
 /* ---------- messages: caught / evolved / rules ---------- */
 let msgName=false;
 function showMsg(stage,title,desc,askName){
-  const p=$('mPic');p.innerHTML=dogSVG(stage,80);p.classList.remove('in');void p.offsetWidth;p.classList.add('in');
+  const p=$('mPic');p.innerHTML=dogArt(stage,'play',80);if(S.dog&&!askName)setTimeout(()=>bark(stage),300);p.classList.remove('in');void p.offsetWidth;p.classList.add('in');
   $('mT').textContent=title;$('mD').innerHTML=desc;msgName=!!askName;const n=$('mName');n.hidden=!askName;if(askName){n.value=S.dog?S.dog.name:'Cún';setTimeout(()=>n.focus(),300)}
   $('mGo').textContent=askName?'Đặt tên':'Tiếp tục';$('msg').hidden=false;
 }
 $('mGo').addEventListener('click',()=>{if(msgName&&S.dog){S.dog.name=($('mName').value.trim()||'Cún').slice(0,16);save();render();hint()}$('msg').hidden=true});
 $('help').addEventListener('click',()=>{
   let h='<h3>Luật chơi</h3><p class="m" style="text-align:left">1. Tìm chú chó hoang trên bản đồ, đi tới gần và dùng 🌀 Vòng Thu Phục (3 lần ném).<br>2. Mỗi ngày chó mất 1 điểm no vì đói (Lão Khuyển mất 3).<br>3. Đi bộ theo GPS tới thức ăn: điểm được cộng ngay vào thanh no của chó.<br>4. No tối đa 100. Vượt quá 100 thì chó tiến hoá lên cấp mới và giữ phần dư.<br>5. Bấm 🏠 Nhà (hoặc chạm hình cún) để vào phòng: vuốt ve, chơi bóng; ban đêm cún ngủ.</p>';
-  h+='<h4>4 cấp tiến hoá</h4><div class="stg">'+STAGES.map((s_,i)=>'<div>'+dogSVG(i,80)+'<b>'+(i+1)+'. '+s_.n+'</b><br><span class="m">−'+s_.rate+'/ngày</span></div>').join('')+'</div>';
+  h+='<h4>4 cấp tiến hoá</h4><div class="stg">'+STAGES.map((s_,i)=>'<div><span class="sp">'+dogArt(i,'idle',80)+'</span><b>'+(i+1)+'. '+s_.n+'</b><br><span class="m">−'+s_.rate+'/ngày</span></div>').join('')+'</div>';
   h+='<h4>Thức ăn cho chó</h4><table>'+FOODS.map(f=>'<tr><td>'+(f.gold?'✨':'')+f.e+' '+f.n+(f.gold?' (rất hiếm)':'')+'</td><td>+'+f.v+' no</td></tr>').join('')+'</table>';
   h+='<button class="p act" id="rX">Đã hiểu</button>';
   $('rulesCard').innerHTML=h;$('rulesOv').hidden=false;
@@ -543,12 +606,19 @@ function roomSVG(){
 let roomT=null;
 function openRoom(){
   if(!S.dog)return;$('roomOv').hidden=false;drawRoom();
+  /* coming home: each stage greets in its own way */
+  const st=S.dog.stage,sl=isNight();
+  if(sl)snore();else{bark(st);act(['wiggle','spin','stand','yawn'][st],st===3?1600:900)}
+  toast(sl?esc(S.dog.name)+' đang ngủ… khò khò 💤':esc(S.dog.name)+': '+VOICE[st].name+' '+['(mừng rỡ lăn tròn)','(chạy vòng vòng đón bạn)','(đứng nghiêm chào đón)','(ngáp dài rồi vẫy đuôi chậm rãi)'][st]);
   clearInterval(roomT);roomT=setInterval(()=>{if($('roomOv').hidden){clearInterval(roomT);return}roomInfo()},1000);
 }
 const isNight=()=>{const h=new Date().getHours();return h>=21||h<6};
+let pose='idle',poseT=null;
+function setPose(p,ms){const d=S.dog;pose=p;$('roomDog').innerHTML=dogArt(d.stage,p,d.full);clearTimeout(poseT);if(ms)poseT=setTimeout(()=>setPose(isNight()?'sleep':'idle'),ms)}
+function act(cls,ms){const g=$('roomDog');g.classList.remove('a-wiggle','a-spin','a-stand','a-yawn','a-roll','a-hop2','a-proud','a-nod','a-tumble','a-zoom','a-leap','a-slow');void g.offsetWidth;g.classList.add('a-'+cls);setTimeout(()=>g.classList.remove('a-'+cls),ms||900)}
 function drawRoom(){
   const d=S.dog;$('roomBg').innerHTML=roomSVG();
-  const sl=isNight();$('roomDog').innerHTML=dogSVG(d.stage,d.full,false,sl);$('roomDog').classList.toggle('sleep',sl);
+  const sl=isNight();setPose(sl?'sleep':'idle');$('roomDog').classList.toggle('sleep',sl);$('roomDog').dataset.st=d.stage;
   $('zzz').hidden=!sl;roomInfo();
 }
 function roomInfo(){
@@ -557,21 +627,27 @@ function roomInfo(){
 }
 function heart(x,y,ch){const h=document.createElement('span');h.className='hrt';h.textContent=ch||'❤️';h.style.left=x+'px';h.style.top=y+'px';$('room').appendChild(h);setTimeout(()=>h.remove(),1400)}
 $('roomDog').addEventListener('click',e=>{
-  const R=$('room').getBoundingClientRect(),x=e.clientX-R.left,y=e.clientY-R.top,d=S.dog,sl=isNight();
+  const R=$('room').getBoundingClientRect(),x=e.clientX-R.left,y=e.clientY-R.top,d=S.dog,sl=isNight(),st=d.stage;
   for(let i=0;i<(sl?1:3);i++)setTimeout(()=>heart(x+rnd(-30,30),y+rnd(-20,10),sl?'💤':'❤️'),i*120);
-  const g=$('roomDog');g.classList.remove('happy');void g.offsetWidth;g.classList.add('happy');
-  toast(sl?esc(d.name)+' đang ngủ say… suỵt!':d.full<30?esc(d.name)+' vẫy đuôi yếu ớt — bé đang đói, đi tìm thức ăn nhé!':esc(d.name)+' thích được vuốt ve lắm! ❤️');
+  if(sl){snore();toast(esc(d.name)+' đang ngủ say… suỵt!');return}
+  if(d.full<30){bark(st,1);act('nod',900);toast(esc(d.name)+' vẫy đuôi yếu ớt — bé đang đói, đi tìm thức ăn nhé!');return}
+  /* petting: a different reaction for each stage */
+  const R_=[['roll','lăn ra cho bạn gãi bụng'],['hop2','nhảy cẫng lên hai lần'],['proud','ngồi thẳng, ngẩng cao đầu đầy tự hào'],['nod','gật gù, nheo mắt tận hưởng']][st];
+  bark(st,1);act(R_[0],st===3?1500:900);toast(esc(d.name)+' '+R_[1]+'! ❤️');
 });
 $('ball').addEventListener('click',()=>{
-  const b=$('ball'),g=$('roomDog');if(isNight()){toast(esc(S.dog.name)+' đang ngủ, mai chơi tiếp nhé!');return}
+  const b=$('ball'),d=S.dog,st=d.stage;if(isNight()){toast(esc(d.name)+' đang ngủ, mai chơi tiếp nhé!');return}
   b.classList.remove('roll');void b.offsetWidth;b.classList.add('roll');
-  setTimeout(()=>{g.classList.remove('jump');void g.offsetWidth;g.classList.add('jump')},350);
-  setTimeout(()=>toast(esc(S.dog.name)+' bắt được bóng rồi! 🎾'),900);
+  /* fetching: puppy tumbles, junior zooms, adult leaps, elder strolls */
+  const P=[['tumble','đuổi theo bóng rồi… vấp ngã lăn quay 😂'],['zoom','lao vun vút bắt bóng trong nháy mắt!'],['leap','bật cao bắt gọn quả bóng trên không!'],['slow','thong thả đi nhặt bóng rồi nằm nghỉ 😌']][st];
+  setTimeout(()=>{setPose('play',st===3?2200:1400);act(P[0],st===3?2000:1100);if(st<3)bark(st,st===2?1:2)},300);
+  setTimeout(()=>toast(esc(d.name)+' '+P[1]),900);
 });
 $('roomX').addEventListener('click',()=>{$('roomOv').hidden=true});
 $('openRoom').addEventListener('click',openRoom);
 
 /* ---------- start ---------- */
+probeArt();
 dogTick();if(S.dog&&S.bag){const left=Object.entries(S.bag).filter(([k,v])=>v>0&&fd(k));S.bag={};let n=0;left.forEach(([k,v])=>{const F=fd(k);for(let i=0;i<v;i++){S.dog.full+=F.v;n+=F.v}});while(S.dog.full>100&&S.dog.stage<3){S.dog.full-=100;S.dog.stage++}if(S.dog.stage===3&&S.dog.full>100)S.dog.full=100;save()}
 render();
 if(window.L)locate();else $('hint').textContent='Không tải được thư viện bản đồ. Hãy mở lại trang.';
