@@ -394,9 +394,10 @@ $('#steps').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null
 function card(p){
   const c=cfg(p.id),st=statusOf(p);
   if(p.keyless)return`<div class="ai card done"><div class="top">${av(p)}<div class="nm"><b>${esc(p.name)}</b><div class="mute">Không cần key</div></div><span class="pill ok">✓ Sẵn sàng</span></div></div>`;
-  return`<div class="ai card${st.done?' done':''}" data-id="${p.id}"><div class="top">${av(p)}<div class="nm"><b>${esc(p.name)}</b><div class="mute">${p.free?'Miễn phí':'Trả phí'}${S.use[p.id]?' · hôm nay '+S.use[p.id]+' lượt':''}</div></div><span data-pill class="pill ${st.cls}">${st.text}</span></div>
+  return`<div class="ai card${st.done?' done':''}" data-id="${p.id}"><div class="top">${av(p)}<div class="nm"><b>${esc(p.name)}</b><div class="mute">${p.hub&&S.gmail?esc(S.gmail)+' · ':''}${p.free?'Miễn phí':'Trả phí'}${S.use[p.id]?' · hôm nay '+S.use[p.id]+' lượt':''}</div></div><span data-pill class="pill ${st.cls}">${st.text}</span></div>
   <div class="row edrow" style="margin-top:8px">${p.hub?'':'<button class="sm ghost" data-edit>Sửa</button>'}<button class="sm ghost" data-retest>Kiểm tra lại</button><button class="sm ghost" data-off>${p.hub?'Đổi Gmail / Đăng xuất':'Ngắt kết nối'}</button></div>
-  <div class="body">${p.id==='openrouter'&&STANDALONE?`<button class="pri" data-oauth style="min-height:52px;font-size:17px">Đăng nhập bằng Google</button><div class="tip">Bấm → "Continue with Google" → chọn Gmail → "Authorize". Tự quay lại, xong.</div><details><summary class="sm" style="font-size:14px;min-height:36px">Muốn chọn Gmail khác?</summary><ol class="tip" style="margin:0;padding-left:18px"><li>Bấm "Mở OpenRouter" bên dưới → bấm ảnh đại diện góc trên phải → <b>Sign out</b>.</li><li>Quay lại đây, bấm <b>Đăng nhập bằng Google</b>.</li><li>Ở màn hình Google, chọn Gmail bạn muốn, hoặc bấm <b>Dùng một tài khoản khác</b> để thêm Gmail mới.</li></ol><a class="btn" style="width:100%;margin-top:8px" href="https://openrouter.ai/" target="_blank" rel="noopener">Mở OpenRouter ↗</a></details><div class="mute" data-msg>${esc(T[p.id]?.msg||'')}</div><details><summary class="sm" style="font-size:14px;min-height:36px">Hoặc tự dán key</summary>`:''}
+  <div class="body">${p.id==='openrouter'&&STANDALONE?`<label class="mute" for="gmail">Gmail của bạn (lưu trên máy này để hiện sẵn)</label><input id="gmail" type="email" inputmode="email" autocomplete="email" placeholder="tenban@gmail.com" value="${esc(S.gmail||'')}">
+<button class="pri" data-oauth style="min-height:52px;font-size:17px">${S.gmail?'Đăng nhập bằng '+esc(S.gmail):'Đăng nhập bằng Google'}</button><div class="tip">Bấm → "Continue with Google" → chọn đúng Gmail ở trên (đã copy sẵn, nếu Google hỏi thì dán vào) → "Authorize". Tự quay lại, xong.</div><details><summary class="sm" style="font-size:14px;min-height:36px">Muốn chọn Gmail khác?</summary><ol class="tip" style="margin:0;padding-left:18px"><li>Bấm "Mở OpenRouter" bên dưới → bấm ảnh đại diện góc trên phải → <b>Sign out</b>.</li><li>Quay lại đây, bấm <b>Đăng nhập bằng Google</b>.</li><li>Ở màn hình Google, chọn Gmail bạn muốn, hoặc bấm <b>Dùng một tài khoản khác</b> để thêm Gmail mới.</li></ol><a class="btn" style="width:100%;margin-top:8px" href="https://openrouter.ai/" target="_blank" rel="noopener">Mở OpenRouter ↗</a></details><div class="mute" data-msg>${esc(T[p.id]?.msg||'')}</div><details><summary class="sm" style="font-size:14px;min-height:36px">Hoặc tự dán key</summary>`:''}
   <a class="btn${p.hub&&STANDALONE?'':' pri'}" href="${p.url}" target="_blank" rel="noopener">Đăng nhập Gmail &amp; lấy key ↗</a>
   <div class="tip">${esc(p.tip)}</div>
   <input type="password" data-f="key" placeholder="Dán key vào đây" value="${esc(c.key)}" autocomplete="off" aria-label="Key ${esc(p.name)}">
@@ -474,7 +475,7 @@ function onKey(box){const id=box.dataset.id,c=cfg(id);c.key=c.key.replace(/\s+/g
   if(!c.key){seq[id]=(seq[id]||0)+1;delete T[id];setStatus(id);return}
   startTest(id,600)}
 const onb=$('#onb');
-onb.addEventListener('input',e=>{const ap=e.target.dataset.app;if(ap){S.apps=APPS.map(a=>a.id).filter(id=>id===ap?e.target.checked:S.apps.includes(id));save();renderHead();return}if(e.target.id==='allowPaid'){S.allowPaid=e.target.checked;save();return}const box=e.target.closest('.ai[data-id]');if(!box)return;const f=e.target.dataset.f;if(!f)return;cfg(box.dataset.id)[f]=e.target.value;save();if(f==='key')onKey(box)});
+onb.addEventListener('input',e=>{if(e.target.id==='gmail'){S.gmail=e.target.value.trim();save();const b=onb.querySelector('[data-oauth]');if(b)b.textContent=S.gmail?'Đăng nhập bằng '+S.gmail:'Đăng nhập bằng Google';return}const ap=e.target.dataset.app;if(ap){S.apps=APPS.map(a=>a.id).filter(id=>id===ap?e.target.checked:S.apps.includes(id));save();renderHead();return}if(e.target.id==='allowPaid'){S.allowPaid=e.target.checked;save();return}const box=e.target.closest('.ai[data-id]');if(!box)return;const f=e.target.dataset.f;if(!f)return;cfg(box.dataset.id)[f]=e.target.value;save();if(f==='key')onKey(box)});
 onb.addEventListener('click',e=>{const box=e.target.closest('.ai[data-id]');if(!box)return;
   if(e.target.closest('[data-edit]'))box.classList.remove('done');
   if(e.target.closest('[data-retest]'))startTest(box.dataset.id,0);
@@ -501,6 +502,7 @@ async function discover(){
 /* ---------- Đăng nhập nhanh OpenRouter (OAuth PKCE) ---------- */
 const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 async function orLogin(btn){
+  if(S.gmail)navigator.clipboard?.writeText(S.gmail).catch(()=>{});
   try{
     const v=b64u(crypto.getRandomValues(new Uint8Array(32)));
     const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
