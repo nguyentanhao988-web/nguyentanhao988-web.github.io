@@ -9,7 +9,7 @@
  "0_scratch": "pollinations-flux",
  "0_sniff": "pollinations-flux",
  "0_stretch": "pollinations-flux",
- "0_walk2": "pollinations-flux",
+ "0_walk": "pollinations-flux",
  "1_bark": "pollinations-flux",
  "1_beg": "pollinations-flux",
  "1_belly": "pollinations-turbo",
@@ -17,10 +17,8 @@
  "1_happy": "pollinations-flux",
  "1_lie": "pollinations-flux",
  "1_run": "pollinations-turbo",
- "1_scratch": "ai-horde",
  "1_sniff": "pollinations-flux",
- "1_stretch": "ai-horde",
- "1_walk2": "pollinations-flux",
+ "1_walk": "pollinations-flux",
  "2_bark": "pollinations-flux",
  "2_beg": "ai-horde",
  "2_belly": "pollinations-flux",
@@ -31,7 +29,7 @@
  "2_scratch": "pollinations-flux",
  "2_sniff": "pollinations-flux",
  "2_stretch": "pollinations-flux",
- "2_walk2": "pollinations-flux",
+ "2_walk": "pollinations-flux",
  "3_bark": "pollinations-flux",
  "3_beg": "pollinations-flux",
  "3_belly": "pollinations-turbo",
@@ -42,5 +40,5 @@
  "3_scratch": "pollinations-turbo",
  "3_sniff": "pollinations-flux",
  "3_stretch": "pollinations-flux",
- "3_walk2": "pollinations-flux"
+ "3_walk": "pollinations-flux"
 }

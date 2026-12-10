@@ -280,7 +280,7 @@ function dogSVG(stage,full=60,wild=false,sleep=false){
 }
 
 /* ---------- dog pictures: AI-made pictures in dogs/ when present, otherwise the hand-drawn dog ---------- */
-const POSES=['idle','walk','sleep','play','walk2','run','eat','happy','beg','lie','sniff','scratch','belly','stretch','bark'],AV={};
+const POSES=['idle','walk','sleep','play','run','eat','happy','beg','lie','sniff','scratch','belly','stretch','bark'],AV={};
 /* when a gesture picture is missing, show the closest one we have */
 const FALL={walk2:'walk',run:'walk',eat:'idle',happy:'play',beg:'idle',lie:'sleep',sniff:'walk',scratch:'idle',belly:'play',stretch:'play',bark:'idle',walk:'idle',sleep:'idle',play:'idle'};
 const artKey=(st,p)=>{let q=p;while(q&&!AV[st+'_'+q])q=FALL[q];return q?st+'_'+q:null};
