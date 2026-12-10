@@ -61,6 +61,7 @@ input,select,textarea{width:100%;min-height:44px;font-size:16px;border:1.5px sol
 .ai .tip{font-size:13px;color:var(--mute)}
 .ai.done .body{display:none}
 .ai.done{border-color:var(--ok)}
+.ai:not(.done) .edrow{display:none}
 details>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;color:var(--teal);list-style:none}
 details>summary::-webkit-details-marker{display:none}
 .foot{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 0 14px;display:grid;gap:6px}
@@ -194,7 +195,7 @@ function buildAuto(r){
 
 /* ---------- Gọi AI ---------- */
 async function callAI(p,prompt,sig){
-  const c=cfg(p.id),model=(c.model||p.models?.[0]||'').trim(),key=c.key.trim(),maxT=S.mode==='eco'?1200:4000;
+  const c=cfg(p.id),model=(c.model||p.models?.[0]||'').trim(),key=c.key.replace(/\s+/g,''),maxT=S.mode==='eco'?1200:4000;
   if(p.kind==='sample'){
     if(!sampleFn)throw{status:0,msg:'Chỉ chạy trong Claude'};
     try{return(await sampleFn(prompt,{modelTier:S.mode==='eco'?'quick':'default',cache:false,signal:sig})).text}
@@ -306,37 +307,77 @@ $('#steps').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null
 
 /* ---------- Màn kết nối ---------- */
 function card(p){
-  const c=cfg(p.id),ok=ready(p)&&!blocked[p.id];
-  const st=blocked[p.id]?'<span class="pill err">Lỗi key</span>':(S.ex[p.id]||0)>Date.now()?'<span class="pill err">Hết lượt</span>':ok?'<span class="pill ok">✓ Đã kết nối</span>':'<span class="pill">Chưa kết nối</span>';
-  if(p.keyless)return`<div class="ai card done"><div class="top">${av(p)}<div class="nm"><b>${esc(p.name)}</b><div class="mute">Không cần key</div></div>${st}</div></div>`;
-  return`<div class="ai card${ok?' done':''}" data-id="${p.id}"><div class="top">${av(p)}<div class="nm"><b>${esc(p.name)}</b><div class="mute">${p.free?'Miễn phí':'Trả phí'}${S.use[p.id]?' · hôm nay '+S.use[p.id]+' lượt':''}</div></div>${st}</div>
-  ${ok?`<div class="row" style="margin-top:8px"><button class="sm ghost" data-edit>Sửa</button><button class="sm ghost" data-off>Ngắt kết nối</button></div>`:''}
+  const c=cfg(p.id),st=statusOf(p);
+  if(p.keyless)return`<div class="ai card done"><div class="top">${av(p)}<div class="nm"><b>${esc(p.name)}</b><div class="mute">Không cần key</div></div><span class="pill ok">✓ Sẵn sàng</span></div></div>`;
+  return`<div class="ai card${st.done?' done':''}" data-id="${p.id}"><div class="top">${av(p)}<div class="nm"><b>${esc(p.name)}</b><div class="mute">${p.free?'Miễn phí':'Trả phí'}${S.use[p.id]?' · hôm nay '+S.use[p.id]+' lượt':''}</div></div><span data-pill class="pill ${st.cls}">${st.text}</span></div>
+  <div class="row edrow" style="margin-top:8px"><button class="sm ghost" data-edit>Sửa</button><button class="sm ghost" data-retest>Kiểm tra lại</button><button class="sm ghost" data-off>Ngắt kết nối</button></div>
   <div class="body"><a class="btn pri" href="${p.url}" target="_blank" rel="noopener">Đăng nhập Gmail &amp; lấy key ↗</a>
   <div class="tip">${esc(p.tip)}</div>
   <input type="password" data-f="key" placeholder="Dán key vào đây" value="${esc(c.key)}" autocomplete="off" aria-label="Key ${esc(p.name)}">
-  <div class="mute" data-msg></div>
+  <div class="mute" data-msg>${esc(T[p.id]?.msg||'')}</div>
+  <button class="sm hide" data-retest>Thử lại</button>
   <details><summary class="sm" style="font-size:14px;min-height:36px">Đổi model (không bắt buộc)</summary><input data-f="model" list="m_${p.id}" placeholder="${esc(p.models[0])}" value="${esc(c.model)}"><datalist id="m_${p.id}">${p.models.map(m=>`<option value="${esc(m)}">`).join('')}</datalist></details></div></div>`;
 }
 function renderConn(){
   const vis=P.filter(p=>!p.keyless||sampleFn);
   $('#freeList').innerHTML=vis.filter(p=>p.free).map(card).join('');
   $('#paidList').innerHTML=vis.filter(p=>!p.free).map(card).join('')+`<label class="chk"><input type="checkbox" id="allowPaid"${S.allowPaid?' checked':''}>Chế độ Tiết kiệm được dùng AI trả phí khi AI miễn phí hết lượt</label>`;
-  const a=active();
+  renderHead();
+}
+function renderHead(){
+  const a=active().filter(p=>p.keyless||statusOf(p).done);
   $('#dots').innerHTML=a.slice(0,4).map(p=>av(p)).join('');
   $('#nConn').textContent=a.length?a.length+' AI':'Kết nối';
   $('#bStart').textContent=a.length?`Bắt đầu dùng (${a.length} AI)`:'Bắt đầu';
   $('#bStart').disabled=!a.length;
 }
-let tmr={};
-function onKey(box){const id=box.dataset.id,p=byId(id),c=cfg(id);delete blocked[id];c.on=!!c.key.trim();save();
-  clearTimeout(tmr[id]);const msg=box.querySelector('[data-msg]');if(!c.key.trim()){msg.textContent='';return}
-  msg.textContent='Đang kiểm tra…';
-  tmr[id]=setTimeout(async()=>{try{await callAI(p,'Trả lời đúng một từ: OK');msg.textContent='';renderConn()}catch(e){msg.textContent='Chưa được: '+markFail(p,e)+'. Kiểm tra lại key.';delete blocked[id]}},700)}
+let tmr={},T={},seq={};
+function statusOf(p){
+  const t=T[p.id];if(!cfg(p.id).key.trim())return{cls:'',text:'Chưa kết nối',done:false};
+  if(t?.st==='checking')return{cls:'',text:'Đang kiểm tra…',done:false};
+  if(t?.st==='err'||blocked[p.id])return{cls:'err',text:'Chưa được',done:false};
+  if((S.ex[p.id]||0)>Date.now())return{cls:'err',text:'Hết lượt',done:true};
+  return{cls:'ok',text:'✓ Đã kết nối',done:true};
+}
+function setStatus(id){
+  const el=onb.querySelector(`.ai[data-id="${id}"]`);if(!el)return;const p=byId(id),st=statusOf(p);
+  const pill=el.querySelector('[data-pill]');pill.className='pill '+st.cls;pill.textContent=st.text;
+  el.classList.toggle('done',st.done);
+  el.querySelector('[data-msg]').textContent=T[id]?.msg||'';
+  el.querySelector('.body [data-retest]').classList.toggle('hide',T[id]?.st!=='err');
+  renderHead();
+}
+const detail=m=>{try{const j=JSON.parse(m);const e=j.error||j;return String(e.message||e.msg||(typeof e==='string'?e:'')).slice(0,140)}catch(x){return String(m||'').slice(0,140)}};
+async function testKey(id,my,attempt){
+  if(seq[id]!==my)return;
+  const p=byId(id),c=cfg(id),list=[...new Set([c.model.trim(),...p.models].filter(Boolean))];
+  let err=null;
+  for(const m of list){
+    const keep=c.model;c.model=m;
+    try{await callAI(p,'Trả lời đúng một từ: OK');if(seq[id]!==my)return;
+      if(!keep&&m===p.models[0])c.model='';save();delete blocked[id];delete S.ex[id];T[id]={st:'ok',msg:''};setStatus(id);return}
+    catch(e){c.model=keep;err=e;if(e.status===429){if(seq[id]!==my)return;delete blocked[id];T[id]={st:'ok',msg:'Key đúng, nhưng AI này đang tạm hết lượt.'};setStatus(id);return}
+      if(e.status!==404)break}
+  }
+  if(seq[id]!==my)return;
+  delete blocked[id];
+  const why=detail(err?.msg);
+  if(err?.status===0){T[id]={st:'err',msg:'Không kết nối được. Kiểm tra mạng rồi bấm Thử lại.'};setStatus(id);return}
+  if(attempt<3){T[id]={st:'checking',msg:`Key mới tạo thường cần 30–60 giây mới dùng được. Đang thử lại (${attempt+1}/3)…`};setStatus(id);
+    setTimeout(()=>testKey(id,my,attempt+1),[8e3,15e3,25e3][attempt]);return}
+  T[id]={st:'err',msg:'Bị từ chối'+(why?': '+why:'')+'. Hãy kiểm tra đã copy đủ key chưa, rồi bấm Thử lại.'};setStatus(id);
+}
+function startTest(id,delay){seq[id]=(seq[id]||0)+1;const my=seq[id];clearTimeout(tmr[id]);
+  T[id]={st:'checking',msg:'Đang kiểm tra…'};setStatus(id);tmr[id]=setTimeout(()=>testKey(id,my,0),delay)}
+function onKey(box){const id=box.dataset.id,c=cfg(id);c.key=c.key.replace(/\s+/g,'');c.on=!!c.key;save();
+  if(!c.key){seq[id]=(seq[id]||0)+1;delete T[id];setStatus(id);return}
+  startTest(id,600)}
 const onb=$('#onb');
 onb.addEventListener('input',e=>{if(e.target.id==='allowPaid'){S.allowPaid=e.target.checked;save();return}const box=e.target.closest('.ai[data-id]');if(!box)return;const f=e.target.dataset.f;if(!f)return;cfg(box.dataset.id)[f]=e.target.value;save();if(f==='key')onKey(box)});
 onb.addEventListener('click',e=>{const box=e.target.closest('.ai[data-id]');if(!box)return;
   if(e.target.closest('[data-edit]'))box.classList.remove('done');
-  if(e.target.closest('[data-off]')){const c=cfg(box.dataset.id);c.key='';c.on=false;save();renderConn()}});
+  if(e.target.closest('[data-retest]'))startTest(box.dataset.id,0);
+  if(e.target.closest('[data-off]')){const c=cfg(box.dataset.id);c.key='';c.on=false;seq[box.dataset.id]=(seq[box.dataset.id]||0)+1;delete T[box.dataset.id];save();renderConn()}});
 function openOnb(){renderConn();$('#main').classList.add('hide');onb.classList.remove('hide');scrollTo(0,0)}
 function closeOnb(){S.seen=true;save();onb.classList.add('hide');$('#main').classList.remove('hide');renderPlan();scrollTo(0,0)}
 $('#bConn').onclick=()=>onb.classList.contains('hide')?openOnb():closeOnb();
