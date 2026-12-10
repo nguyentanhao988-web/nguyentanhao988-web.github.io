@@ -247,6 +247,7 @@ function markFail(p,e){
   const m=String(e.msg||'');
   if(e.status===0){if(!STANDALONE&&p.kind!=='sample')blocked[p.id]=1;return 'không kết nối được'}
   if(e.status===401||e.status===403||(e.status===400&&/api key|API_KEY/i.test(m))){blocked[p.id]=1;delete S.ok[p.id];save();return 'key sai'}
+  if(p.via&&/data policy|training|privacy|guardrail/i.test(m)){S.orWarn='policy';save();return 'cần bật quyền dùng model miễn phí trong OpenRouter (xem mục Đăng nhập AI)'}
   if(p.via&&/free-models-per-day|per-day/i.test(m)){for(const q of P)if(q.via)S.ex[q.id]=midnight();save();return 'hết lượt miễn phí hôm nay của OpenRouter'}
   if(e.status===402||/quota|exhaust|credit|insufficient|billing|balance/i.test(m)){S.ex[p.id]=midnight();save();return 'hết lượt hôm nay'}
   if(e.status===429){S.ex[p.id]=Date.now()+(/minute|per min|rpm|try again in/i.test(m)?120e3:30*60e3);save();return 'tạm hết lượt'}
@@ -407,7 +408,7 @@ function card(p){
 function renderConn(){
   const vis=P.filter(p=>(!p.keyless||sampleFn)&&!p.via&&!p.hub);
   const vias=P.filter(p=>p.via&&(S.orm||{})[p.id]!==null),ok=hubOk();
-  $('#hubBox').innerHTML=card(byId('openrouter'))+`<div class="chips" style="margin-top:10px">${vias.map(p=>`<div class="chip" style="cursor:default">${av(p,28)}${esc(p.name)}<span style="margin-left:auto;color:${ok?'var(--ok)':'var(--mute)'}">${ok?'✓':'—'}</span></div>`).join('')}</div>
+  $('#hubBox').innerHTML=card(byId('openrouter'))+(ok&&S.orWarn==='policy'?`<div class="banner" style="margin-top:10px"><b>Còn 1 bước nữa:</b> OpenRouter đang chặn model miễn phí.<ol style="margin:6px 0;padding-left:20px"><li>Bấm nút dưới để mở Cài đặt quyền riêng tư.</li><li>Bật công tắc <b>"Enable free endpoints that may train on inputs"</b> (và "…publish prompts" nếu có).</li><li>Quay lại đây, bấm <b>Kiểm tra lại</b>.</li></ol><a class="btn pri" style="width:100%" href="https://openrouter.ai/settings/privacy" target="_blank" rel="noopener">Mở cài đặt OpenRouter ↗</a></div>`:'')+`<div class="chips" style="margin-top:10px">${vias.map(p=>`<div class="chip" style="cursor:default">${av(p,28)}${esc(p.name)}<span style="margin-left:auto;color:${ok?'var(--ok)':'var(--mute)'}">${ok?'✓':'—'}</span></div>`).join('')}</div>
   <p class="mute" style="margin:8px 0 0">${ok?'Đã mở '+vias.length+' AI miễn phí. Giới hạn chung khoảng 50 lượt/ngày; nạp ≥10$ vào OpenRouter để có ~1000 lượt/ngày và dùng thêm GPT, Claude, Gemini bản đầy đủ.':'Đăng nhập xong sẽ mở cùng lúc '+vias.length+' AI miễn phí ở trên.'}</p>`;
   $('#appList').innerHTML=APPS.map(a=>`<label class="chip">${av(a,28)}${esc(a.name)}<input type="checkbox" data-app="${a.id}"${S.apps.includes(a.id)?' checked':''}></label>`).join('');
   $('#freeList').innerHTML=vis.filter(p=>p.free).map(card).join('');
@@ -444,7 +445,13 @@ async function testKey(id,my,attempt){
   if(seq[id]!==my)return;
   const p=byId(id),c=cfg(id),list=[...new Set([c.model.trim(),...p.models].filter(Boolean))];
   let err=null;
-  for(const m of list){
+  if(p.hub){
+    try{const r=await fetch('https://openrouter.ai/api/v1/key',{headers:{Authorization:'Bearer '+c.key.replace(/\s+/g,'')}});
+      if(seq[id]!==my)return;
+      if(r.ok){S.ok[id]=sig(id);delete blocked[id];delete S.ex[id];T[id]={st:'ok',msg:''};save();setStatus(id);await discover();probe();return}
+      err={status:r.status,msg:await r.text()}}
+    catch(e){err={status:0,msg:String(e.message||e)}}
+  }else for(const m of list){
     const keep=c.model;c.model=m;
     try{await callAI(p,'Trả lời đúng một từ: OK');if(seq[id]!==my)return;
       if(!keep&&m===p.models[0])c.model='';S.ok[id]=sig(id);save();if(id==='openrouter')discover();delete blocked[id];delete S.ex[id];T[id]={st:'ok',msg:''};setStatus(id);return}
@@ -478,6 +485,13 @@ function closeOnb(){S.seen=true;if(!active().length&&S.apps.length&&S.mode!=='ap
 $('#bConn').onclick=()=>onb.classList.contains('hide')?openOnb():closeOnb();
 $('#bStart').onclick=closeOnb;$('#bLater').onclick=closeOnb;
 
+async function probe(){
+  const tries=active().filter(q=>q.via).slice(0,3);
+  for(const v of tries){
+    try{await callAI(v,'Trả lời đúng một từ: OK');S.orWarn='';save();renderConn();return}
+    catch(e){const m=String(e.msg||'');if(/data policy|training|privacy|guardrail/i.test(m)){S.orWarn='policy';save();renderConn();return}}
+  }
+}
 async function discover(){
   try{const r=await fetch('https://openrouter.ai/api/v1/models');const j=await r.json();const all=(j.data||[]).filter(m=>/:free$/.test(m.id));
     S.orm=S.orm||{};for(const p of P)if(p.via){const ids=all.filter(m=>m.id.startsWith(p.fam)).sort((a,b)=>(b.context_length||0)-(a.context_length||0)).map(m=>m.id);
