@@ -143,9 +143,9 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const P=[
 {id:'claude_in',name:'Claude (sẵn trong app)',c:'#d97757',l:'C',kind:'sample',free:true,keyless:true,s:{vi:5,code:5,reason:5,write:5,fast:3,long:4},pros:'Văn tự nhiên, code và lập luận rất tốt; không cần key',cons:'Chỉ chạy khi mở trang trong Claude'},
+{id:'openrouter',name:'OpenRouter (có DeepSeek, GPT)',c:'#6467f2',l:'R',kind:'oai',base:'https://openrouter.ai/api/v1/chat/completions',free:true,url:'https://openrouter.ai/settings/keys',tip:'Sign in → chọn Google → "Create Key" → Copy. Một key này dùng được DeepSeek và GPT miễn phí (chọn ở "Đổi model").',models:['deepseek/deepseek-chat-v3-0324:free','openai/gpt-oss-120b:free','meta-llama/llama-3.3-70b-instruct:free','qwen/qwen3-235b-a22b:free'],s:{vi:4,code:4,reason:4,write:3,fast:3,long:4},pros:'Một key dùng nhiều AI miễn phí',cons:'Model miễn phí hay quá tải'},
 {id:'gemini',name:'Google Gemini',c:'#1a73e8',l:'G',kind:'gemini',free:true,url:'https://aistudio.google.com/apikey',tip:'Đăng nhập Gmail → bấm "Create API key" → Copy.',models:['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-2.5-pro'],s:{vi:4,code:4,reason:4,write:4,fast:5,long:5},pros:'Miễn phí rộng rãi, đọc tài liệu rất dài, nhanh',cons:'Văn đôi khi khô'},
 {id:'groq',name:'Groq',c:'#f55036',l:'Q',kind:'oai',base:'https://api.groq.com/openai/v1/chat/completions',free:true,url:'https://console.groq.com/keys',tip:'Chọn "Continue with Google" → "Create API Key" → đặt tên bất kỳ → Copy.',models:['llama-3.3-70b-versatile','openai/gpt-oss-120b','llama-3.1-8b-instant'],s:{vi:3,code:3,reason:3,write:3,fast:5,long:3},pros:'Cực nhanh, miễn phí',cons:'Tiếng Việt, lập luận sâu kém hơn'},
-{id:'openrouter',name:'OpenRouter (có DeepSeek, GPT)',c:'#6467f2',l:'R',kind:'oai',base:'https://openrouter.ai/api/v1/chat/completions',free:true,url:'https://openrouter.ai/settings/keys',tip:'Sign in → chọn Google → "Create Key" → Copy. Một key này dùng được DeepSeek và GPT miễn phí (chọn ở "Đổi model").',models:['deepseek/deepseek-chat-v3-0324:free','openai/gpt-oss-120b:free','meta-llama/llama-3.3-70b-instruct:free','qwen/qwen3-235b-a22b:free'],s:{vi:4,code:4,reason:4,write:3,fast:3,long:4},pros:'Một key dùng nhiều AI miễn phí',cons:'Model miễn phí hay quá tải'},
 {id:'mistral',name:'Mistral',c:'#fa520f',l:'M',kind:'oai',base:'https://api.mistral.ai/v1/chat/completions',free:true,url:'https://console.mistral.ai/api-keys',tip:'Đăng nhập Google → chọn gói "Experiment" (miễn phí) → "Create new key" → Copy.',models:['mistral-small-latest','mistral-medium-latest','mistral-large-latest'],s:{vi:3,code:4,reason:3,write:3,fast:4,long:4},pros:'Gói thử miễn phí, tóm tắt gọn',cons:'Tiếng Việt trung bình'},
 {id:'openai',name:'ChatGPT (OpenAI)',c:'#10a37f',l:'O',kind:'oai',base:'https://api.openai.com/v1/chat/completions',free:false,noMax:true,url:'https://platform.openai.com/api-keys',tip:'Continue with Google → "Create new secret key" → Copy. Bắt buộc nạp tiền ở mục Billing (gói ChatGPT Plus không tính).',models:['gpt-4.1-mini','gpt-4o-mini','gpt-5-mini'],s:{vi:4,code:4,reason:4,write:4,fast:4,long:4},pros:'Đa năng, ổn định, đúng định dạng',cons:'Phải nạp tiền API'},
 {id:'anthropic',name:'Claude API',c:'#d97757',l:'A',kind:'anth',free:false,url:'https://console.anthropic.com/settings/keys',tip:'Continue with Google → "Create Key" → Copy. Cần nạp tiền ở mục Billing.',models:['claude-haiku-5-5','claude-sonnet-5-5'],s:{vi:5,code:5,reason:5,write:5,fast:3,long:4},pros:'Văn hay, code giỏi, cẩn thận',cons:'Phải nạp tiền API'},
@@ -311,7 +311,8 @@ function card(p){
   if(p.keyless)return`<div class="ai card done"><div class="top">${av(p)}<div class="nm"><b>${esc(p.name)}</b><div class="mute">Không cần key</div></div><span class="pill ok">✓ Sẵn sàng</span></div></div>`;
   return`<div class="ai card${st.done?' done':''}" data-id="${p.id}"><div class="top">${av(p)}<div class="nm"><b>${esc(p.name)}</b><div class="mute">${p.free?'Miễn phí':'Trả phí'}${S.use[p.id]?' · hôm nay '+S.use[p.id]+' lượt':''}</div></div><span data-pill class="pill ${st.cls}">${st.text}</span></div>
   <div class="row edrow" style="margin-top:8px"><button class="sm ghost" data-edit>Sửa</button><button class="sm ghost" data-retest>Kiểm tra lại</button><button class="sm ghost" data-off>Ngắt kết nối</button></div>
-  <div class="body"><a class="btn pri" href="${p.url}" target="_blank" rel="noopener">Đăng nhập Gmail &amp; lấy key ↗</a>
+  <div class="body">${p.id==='openrouter'&&!inClaude?`<button class="pri" data-oauth>Đăng nhập nhanh bằng Google</button><div class="tip">Bấm → chọn Google → bấm "Authorize". Tự quay lại và kết nối xong, không cần dán key.</div><div class="mute" style="text-align:center">— hoặc tự lấy key —</div>`:''}
+  <a class="btn${p.id==='openrouter'&&!inClaude?'':' pri'}" href="${p.url}" target="_blank" rel="noopener">Đăng nhập Gmail &amp; lấy key ↗</a>
   <div class="tip">${esc(p.tip)}</div>
   <input type="password" data-f="key" placeholder="Dán key vào đây" value="${esc(c.key)}" autocomplete="off" aria-label="Key ${esc(p.name)}">
   <div class="mute" data-msg>${esc(T[p.id]?.msg||'')}</div>
@@ -379,11 +380,35 @@ onb.addEventListener('input',e=>{if(e.target.id==='allowPaid'){S.allowPaid=e.tar
 onb.addEventListener('click',e=>{const box=e.target.closest('.ai[data-id]');if(!box)return;
   if(e.target.closest('[data-edit]'))box.classList.remove('done');
   if(e.target.closest('[data-retest]'))startTest(box.dataset.id,0);
+  if(e.target.closest('[data-oauth]'))orLogin(e.target.closest('[data-oauth]'));
   if(e.target.closest('[data-off]')){const c=cfg(box.dataset.id);c.key='';c.on=false;seq[box.dataset.id]=(seq[box.dataset.id]||0)+1;delete T[box.dataset.id];save();renderConn()}});
 function openOnb(){renderConn();$('#main').classList.add('hide');onb.classList.remove('hide');scrollTo(0,0)}
 function closeOnb(){S.seen=true;save();onb.classList.add('hide');$('#main').classList.remove('hide');renderPlan();scrollTo(0,0)}
 $('#bConn').onclick=()=>onb.classList.contains('hide')?openOnb():closeOnb();
 $('#bStart').onclick=closeOnb;$('#bLater').onclick=closeOnb;
+
+/* ---------- Đăng nhập nhanh OpenRouter (OAuth PKCE) ---------- */
+const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function orLogin(btn){
+  try{
+    const v=b64u(crypto.getRandomValues(new Uint8Array(32)));
+    const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+    localStorage.setItem('tongdai_pkce',v);
+    const cb=location.origin+location.pathname;
+    location.href='https://openrouter.ai/auth?callback_url='+encodeURIComponent(cb)+'&code_challenge='+ch+'&code_challenge_method=S256';
+  }catch(e){btn.textContent='Không mở được trang đăng nhập';}
+}
+async function orReturn(code){
+  history.replaceState(null,'',location.pathname);
+  openOnb();T.openrouter={st:'checking',msg:'Đang hoàn tất đăng nhập…'};setStatus('openrouter');
+  try{
+    const v=localStorage.getItem('tongdai_pkce');
+    const r=await fetch('https://openrouter.ai/api/v1/auth/keys',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,code_verifier:v,code_challenge_method:'S256'})});
+    const j=await r.json();if(!r.ok||!j.key)throw new Error(detail(JSON.stringify(j))||'lỗi '+r.status);
+    localStorage.removeItem('tongdai_pkce');
+    const c=cfg('openrouter');c.key=j.key;c.on=true;save();renderConn();startTest('openrouter',0);
+  }catch(e){T.openrouter={st:'err',msg:'Đăng nhập chưa xong: '+(e.message||'lỗi mạng')+'. Bấm "Đăng nhập nhanh" lần nữa.'};renderConn()}
+}
 
 /* ---------- Lịch sử & chế độ ---------- */
 function renderHis(){
@@ -394,7 +419,7 @@ function setMode(m){S.mode=m;$('#mEco').setAttribute('aria-pressed',m==='eco');$
   $('#modeHint').textContent=m==='eco'?'Chỉ chữ, dùng AI miễn phí, tự chuyển AI khi hết lượt.':'Nhiều AI phối hợp: phân tích → thực hiện → kiểm tra.';save();renderPlan()}
 $('#mEco').onclick=()=>setMode('eco');$('#mStd').onclick=()=>setMode('std');
 setMode(S.mode);renderConn();renderHis();
-if(!S.seen&&!active().length)openOnb();
+{const code=new URLSearchParams(location.search).get('code');if(code)orReturn(code);else if(!S.seen&&!active().length)openOnb()}
 
 /* ---------- Trong Claude ---------- */
 (function tryC(n){if(!window.claude?.use){if(n<40)setTimeout(()=>tryC(n+1),250);return}
