@@ -10,6 +10,17 @@
     "idle": "sitting and facing the viewer, happy smile, tail visible",
     "walk": "side view walking to the right, one front paw lifted, tail up and wagging, happy",
     "sleep": "curled up sleeping peacefully on the ground, eyes closed, tail wrapped around the body",
-    "play": "jumping playfully with a small red ball, joyful open mouth, ears up"
+    "play": "jumping playfully with a small red ball, joyful open mouth, ears up",
+    "walk2": "side view walking to the right, mid stride with one back paw lifted and front paws on the ground, tail up and wagging, happy",
+    "run": "side view running fast to the right, all four paws off the ground, ears flapping, tongue out, joyful",
+    "eat": "eating happily from a small round food bowl on the ground, head down, tail wagging",
+    "happy": "jumping with excitement on hind legs, front paws raised, huge happy smile, tail wagging",
+    "beg": "sitting up on hind legs begging with both front paws raised together, big pleading puppy eyes",
+    "lie": "lying down relaxed on the belly with chin resting on front paws, eyes open, calm",
+    "sniff": "nose down sniffing the ground curiously, tail up, side view facing right",
+    "scratch": "sitting and scratching behind the ear with a hind leg, eyes half closed, funny",
+    "belly": "lying on the back showing the fluffy belly, paws in the air, playful and happy",
+    "stretch": "doing a play bow stretch, front legs stretched forward, bottom up, tail up, yawning",
+    "bark": "standing and barking happily, mouth open, ears up, facing slightly left"
   }
 }
