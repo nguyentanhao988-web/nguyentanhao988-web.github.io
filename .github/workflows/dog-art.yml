@@ -5,8 +5,6 @@ on:
       only:
         description: 'Chi tao lai hinh nay (vd: 2_walk 3_sleep). De trong = tao tat ca'
         required: false
-  push:
-    paths: ['san-huy-hieu/dogs/prompts.json']
 permissions:
   contents: write
 concurrency: dog-art
