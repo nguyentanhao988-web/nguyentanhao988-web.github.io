@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tổng Đài AI</title>
+<meta name="claude:search" content="Tổng Đài AI là trang web dùng trên điện thoại để điều phối nhiều trợ lý AI như Gemini, ChatGPT, Claude, Groq, OpenRouter, DeepSeek và Mistral bằng API key của người dùng. Người dùng nhập yêu cầu, trang đánh giá ưu nhược điểm từng AI, chia việc thành chuỗi bước trong đó kết quả của AI này làm đầu vào cho AI kia. Có chế độ Tiết kiệm chỉ trả về văn bản và tự luân phiên sang AI khác khi hết lượt miễn phí. Giống một bảng điều phối hay tổng đài chuyển tiếp công việc.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: gọn, như bàn đồ họa của một tờ báo lớn — công cụ làm việc, không trang trí.
+   IDEA: một tổng đài chuyển tiếp: yêu cầu đi qua từng "trạm" AI, kết quả trạm trước nối vào trạm sau.
+   PICTURE: chính chuỗi các bước (trạm) nối bằng đường kẻ dọc là hình ảnh trung tâm.
+   COLOUR/TYPE: nền hồng nhạt #ffe3dc, mực #1a1817, teal #0d7680, đỏ claret #990f3d; Libre Franklin.
+   LAYOUT: một cột cho điện thoại, thanh tab dính phía trên, nút lớn 44px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fff6f2,#28201c);--ink:light-dark(#1a1817,#f4ebe6);--mute:light-dark(#6b5e58,#b7a8a0);--line:light-dark(#e9c9bf,#42352f);--teal:light-dark(#0d7680,#4fb3bc);--red:light-dark(#990f3d,#e3647f);--ok:light-dark(#2f6b2f,#8fd18f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;padding:8px 14px;font-weight:600;cursor:pointer}
+button.pri{background:var(--teal);border-color:var(--teal);color:#fff}
+button.sm{min-height:36px;padding:4px 10px;font-size:14px}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;font-size:16px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px}
+textarea{resize:vertical}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,14px) 60px}
+.mute{color:var(--mute);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:18px max(4vw,14px) 10px;max-width:760px;margin:0 auto}
+header h1{font-size:34px;font-weight:800}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--ink);border-radius:12px;overflow:hidden;margin-top:12px}
+.seg button{border:0;border-radius:0;min-height:48px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;padding:6px max(4vw,14px);overflow-x:auto}
+.tabs button{border:0;flex:none}
+.tabs button[aria-selected=true]{color:var(--red);box-shadow:inset 0 -3px 0 var(--red);border-radius:0}
+.banner{margin:12px 0;padding:12px 14px;border-left:4px solid var(--red);background:var(--card);border-radius:8px;font-size:15px}
+</style>
+<header>
+  <h1>Tổng Đài AI</h1>
+  <p class="mute" style="margin:6px 0 0">Giao một yêu cầu — các AI chia nhau làm, kết quả AI trước là thông số cho AI sau.</p>
+  <div class="seg" role="group" aria-label="Chế độ">
+    <button id="mEco" aria-pressed="true">Tiết kiệm<br><span style="font-weight:400;font-size:13px">luân phiên AI miễn phí · chỉ chữ</span></button>
+    <button id="mStd" aria-pressed="false">Đầy đủ<br><span style="font-weight:400;font-size:13px">nhiều AI phối hợp</span></button>
+  </div>
+</header>
+<nav class="tabs" role="tablist">
+  <button role="tab" data-t="job" aria-selected="true">Giao việc</button>
+  <button role="tab" data-t="ais" aria-selected="false">AI của tôi <span id="aiCount"></span></button>
+  <button role="tab" data-t="his" aria-selected="false">Lịch sử</button>
+</nav>
+<div class="wrap">
+<div id="env" class="banner hide"></div>
+
+<style>
+.steps{position:relative;margin:14px 0;padding-left:26px}
+.steps::before{content:"";position:absolute;left:10px;top:10px;bottom:10px;width:3px;background:var(--teal);border-radius:2px}
+.step{position:relative;margin-bottom:12px}
+.step::before{content:attr(data-n);position:absolute;left:-28px;top:12px;width:24px;height:24px;border-radius:50%;background:var(--teal);color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center}
+.step .hd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:8px}
+.out{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.log{font-size:14px;color:var(--mute);margin:8px 0;white-space:pre-wrap}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+td.num{text-align:right;white-space:nowrap;font-weight:800;color:var(--teal)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;min-height:36px}
+.chk input{width:22px;min-height:22px;height:22px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<section id="job" role="tabpanel">
+  <label for="task" class="mute">Yêu cầu của bạn</label>
+  <textarea id="task" rows="4" placeholder="Ví dụ: Viết kịch bản video 3 phút về lòng biết ơn, rồi tóm tắt thành 3 caption Facebook"></textarea>
+  <div class="row" style="margin-top:10px">
+    <button class="pri" id="bEval">Đánh giá AI &amp; chia việc</button>
+    <button id="bAiPlan">Nhờ AI chia việc</button>
+  </div>
+  <div id="evalBox" class="card hide" style="margin-top:14px">
+    <h3 style="font-size:19px">Đánh giá cho yêu cầu này</h3>
+    <p class="mute" id="evalCat" style="margin:4px 0 8px"></p>
+    <table class="stack"><thead><tr><th>AI</th><th>Phù hợp</th><th>Ưu điểm</th><th>Nhược điểm</th></tr></thead><tbody id="evalBody"></tbody></table>
+  </div>
+  <h2 style="font-size:22px;margin-top:22px">Các bước</h2>
+  <p class="mute" style="margin:4px 0 0" id="planHint">Chế độ tiết kiệm: 1 bước, tự chuyển AI khi hết lượt miễn phí.</p>
+  <div class="steps" id="steps"></div>
+  <div class="row">
+    <button id="bAdd">+ Thêm bước</button>
+    <button class="pri" id="bRun" style="flex:1">Chạy</button>
+    <button id="bStop" class="hide">Dừng</button>
+  </div>
+  <div class="log" id="log"></div>
+  <div id="final" class="card hide" style="margin-top:12px">
+    <div class="row" style="justify-content:space-between"><h3 style="font-size:19px">Kết quả cuối</h3><button class="sm" id="bCopy">Sao chép</button></div>
+    <div class="out" id="finalText"></div>
+  </div>
+</section>
+
+<style>
+.ai{margin-bottom:12px}
+.ai .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:20px;border:1px solid currentColor;margin-left:6px;vertical-align:2px}
+.tag.free{color:var(--ok)}.tag.paid{color:var(--red)}
+.ai .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:10px}
+.ai a{color:var(--teal);font-weight:600}
+.sw{position:relative;width:52px;height:30px;flex:none}
+.sw input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.sw span{position:absolute;inset:0;border-radius:20px;background:var(--line);transition:.2s}
+.sw span::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+span{background:var(--teal)}.sw input:checked+span::after{transform:translateX(22px)}
+.sw input:focus-visible+span{outline:3px solid var(--red)}
+</style>
+<section id="ais" role="tabpanel" class="hide">
+  <p class="mute">Dán API key của từng AI rồi bật lên. Key chỉ lưu trên điện thoại này, không gửi đi đâu ngoài chính AI đó. Lưu ý: gói ChatGPT Plus / Claude Pro <b>không</b> kèm API key — API tính riêng.</p>
+  <label class="chk"><input type="checkbox" id="allowPaid"> Tiết kiệm: cho phép dùng AI trả phí khi mọi AI miễn phí đã hết lượt</label>
+  <div id="aiList" style="margin-top:10px"></div>
+  <button id="bReset" class="sm">Xóa đánh dấu "hết lượt" của hôm nay</button>
+</section>
+
+<section id="his" role="tabpanel" class="hide">
+  <div id="hisList"></div>
+</section>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=[
+{id:'claude_in',name:'Claude (sẵn trong app)',kind:'sample',free:true,keyless:true,s:{vi:5,code:5,reason:5,write:5,fast:3,long:4},pros:'Văn tự nhiên, code và lập luận rất tốt, tiếng Việt tốt; không cần key',cons:'Chỉ chạy khi mở trang trong Claude; tính vào lượt dùng gói Claude'},
+{id:'gemini',name:'Google Gemini',kind:'gemini',free:true,url:'https://aistudio.google.com/apikey',models:['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-2.5-pro'],s:{vi:4,code:4,reason:4,write:4,fast:5,long:5},pros:'Miễn phí rộng rãi, đọc tài liệu rất dài, nhanh',cons:'Văn đôi khi khô; bản miễn phí có thể dùng dữ liệu để cải tiến'},
+{id:'groq',name:'Groq (Llama, GPT-OSS)',kind:'oai',base:'https://api.groq.com/openai/v1/chat/completions',free:true,url:'https://console.groq.com/keys',models:['llama-3.3-70b-versatile','openai/gpt-oss-120b','llama-3.1-8b-instant'],s:{vi:3,code:3,reason:3,write:3,fast:5,long:3},pros:'Cực nhanh, miễn phí, hợp việc ngắn',cons:'Tiếng Việt và lập luận sâu kém hơn'},
+{id:'openrouter',name:'OpenRouter (nhiều AI)',kind:'oai',base:'https://openrouter.ai/api/v1/chat/completions',free:true,url:'https://openrouter.ai/keys',models:['deepseek/deepseek-chat-v3-0324:free','meta-llama/llama-3.3-70b-instruct:free','qwen/qwen3-235b-a22b:free'],s:{vi:4,code:4,reason:4,write:3,fast:3,long:4},pros:'Một key dùng nhiều AI, có model miễn phí (đuôi :free)',cons:'Model miễn phí hay quá tải, giới hạn số lượt mỗi ngày'},
+{id:'mistral',name:'Mistral',kind:'oai',base:'https://api.mistral.ai/v1/chat/completions',free:true,url:'https://console.mistral.ai/api-keys',models:['mistral-small-latest','mistral-medium-latest','mistral-large-latest'],s:{vi:3,code:4,reason:3,write:3,fast:4,long:4},pros:'Gói thử miễn phí, nhanh, tóm tắt gọn',cons:'Tiếng Việt trung bình; trình duyệt đôi khi bị chặn kết nối'},
+{id:'deepseek',name:'DeepSeek',kind:'oai',base:'https://api.deepseek.com/chat/completions',free:false,url:'https://platform.deepseek.com/api_keys',models:['deepseek-chat','deepseek-reasoner'],s:{vi:4,code:5,reason:5,write:3,fast:2,long:4},pros:'Rất rẻ, giỏi toán, code, lập luận',cons:'Phải nạp tiền (ít); có lúc chậm'},
+{id:'openai',name:'ChatGPT (OpenAI)',kind:'oai',base:'https://api.openai.com/v1/chat/completions',free:false,noMax:true,url:'https://platform.openai.com/api-keys',models:['gpt-4.1-mini','gpt-4o-mini','gpt-5-mini'],s:{vi:4,code:4,reason:4,write:4,fast:4,long:4},pros:'Đa năng, ổn định, làm đúng định dạng',cons:'Phải nạp tiền API riêng'},
+{id:'anthropic',name:'Claude API (Anthropic)',kind:'anth',free:false,url:'https://console.anthropic.com/settings/keys',models:['claude-haiku-5-5','claude-sonnet-5-5'],s:{vi:5,code:5,reason:5,write:5,fast:3,long:4},pros:'Văn hay, code giỏi, cẩn thận',cons:'Phải nạp tiền API riêng'}
+];
+const byId=id=>P.find(p=>p.id===id);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const midnight=()=>{const d=new Date();d.setHours(24,0,0,0);return d.getTime()};
+let S={k:{},mode:'eco',allowPaid:false,ex:{},use:{d:today()},hist:[],plan:null};
+try{const o=JSON.parse(localStorage.getItem('tongdai1')||'null');if(o)S=Object.assign(S,o)}catch(e){}
+if(S.use.d!==today())S.use={d:today()};
+const save=()=>{try{localStorage.setItem('tongdai1',JSON.stringify(S))}catch(e){}};
+let sampleFn=null,inClaude=false,blocked={};
+const cfg=id=>S.k[id]||(S.k[id]={key:'',model:'',on:false});
+const ready=p=>p.keyless?(sampleFn&&cfg(p.id).on!==false):(cfg(p.id).on&&cfg(p.id).key.trim());
+const exhausted=id=>(S.ex[id]||0)>Date.now()||blocked[id];
+const active=()=>P.filter(ready);
+
+/* ---------- Phân loại yêu cầu & chấm điểm ---------- */
+const CATS=[
+['code',/code|lập trình|python|javascript|html|css|lỗi|bug|ứng dụng|app|web|sql|excel/i,'lập trình'],
+['vi',/dịch|translate|tiếng anh|tiếng nhật|tiếng việt|ngữ pháp/i,'dịch / ngôn ngữ'],
+['write',/viết|bài|kịch bản|truyện|caption|email|thư|thơ|quảng cáo|nội dung|slogan|tiêu đề/i,'viết / sáng tác'],
+['reason',/phân tích|so sánh|tính|toán|vì sao|tại sao|chiến lược|kế hoạch|đánh giá|lời khuyên/i,'phân tích / lập luận'],
+['long',/tóm tắt|tài liệu|dài|nghiên cứu|tổng hợp|báo cáo/i,'tóm tắt / tài liệu dài'],
+['fast',/nhanh|ngắn|liệt kê|gợi ý|ý tưởng/i,'việc ngắn, cần nhanh']];
+function classify(t){const w={vi:1};const names=[];for(const [k,re,n] of CATS)if(re.test(t)){w[k]=(w[k]||0)+3;names.push(n)}if(names.length===0){w.write=2;w.reason=2;names.push('chung')}return{w,names}}
+const score=(p,w)=>{let s=0,m=0;for(const k in w){s+=w[k]*(p.s[k]||3);m+=w[k]*5}return Math.round(s/m*100)};
+
+function evaluate(){
+  const t=$('#task').value.trim();const list=active();
+  if(!list.length){log('Chưa có AI nào sẵn sàng. Vào tab "AI của tôi" để dán key và bật.');return null}
+  const c=classify(t);
+  const ranked=list.map(p=>({p,sc:score(p,c.w)})).sort((a,b)=>b.sc-a.sc);
+  $('#evalCat').textContent='Loại việc: '+c.names.join(', ');
+  $('#evalBody').innerHTML=ranked.map(r=>`<tr><td><b>${esc(r.p.name)}</b>${r.p.free?'<span class="tag free">Miễn phí</span>':'<span class="tag paid">Trả phí</span>'}${exhausted(r.p.id)?'<br><span class="mute">đang hết lượt</span>':''}</td><td class="num">${r.sc}%</td><td>${esc(r.p.pros)}</td><td>${esc(r.p.cons)}</td></tr>`).join('');
+  $('#evalBox').classList.remove('hide');
+  return{c,ranked};
+}
+function autoPlan(){
+  const e=evaluate();if(!e)return;
+  const r=e.ranked.map(x=>x.p);
+  if(S.mode==='eco'){S.plan=[{ai:'auto',task:'Thực hiện đầy đủ yêu cầu, ngắn gọn.',prev:false}]}
+  else{
+    const think=[...r].sort((a,b)=>(b.s.reason+b.s.long)-(a.s.reason+a.s.long))[0];
+    const doer=r[0];const rev=r.find(p=>p.id!==doer.id)||doer;
+    S.plan=r.length===1?[{ai:doer.id,task:'Thực hiện đầy đủ yêu cầu.',prev:false}]:[
+      {ai:think.id,task:'Phân tích yêu cầu: mục tiêu, đối tượng, các ý chính, dàn ý chi tiết. Chưa viết bản hoàn chỉnh.',prev:false},
+      {ai:doer.id,task:'Dựa trên dàn ý ở bước trước, thực hiện đầy đủ yêu cầu thành bản hoàn chỉnh.',prev:true},
+      {ai:rev.id,task:'Kiểm tra bản ở bước trước: sửa lỗi, làm rõ, cải thiện. Chỉ trả về bản cuối đã hoàn thiện.',prev:true}];
+  }
+  save();renderPlan();log('Đã chia việc theo điểm phù hợp. Bạn có thể đổi AI hoặc sửa nhiệm vụ từng bước.');
+}
+
+/* ---------- Gọi từng AI ---------- */
+async function callAI(p,prompt){
+  const c=cfg(p.id),model=(c.model||p.models?.[0]||'').trim(),key=c.key.trim();
+  const maxT=S.mode==='eco'?1200:4000;
+  if(p.kind==='sample'){
+    if(!sampleFn)throw{status:0,msg:'Chỉ chạy khi mở trong Claude'};
+    try{const r=await sampleFn(prompt,{modelTier:S.mode==='eco'?'quick':'default',cache:false});return r.text}
+    catch(e){throw{status:e.code==='rate_limited'?429:0,msg:e.message||e.code}}
+  }
+  let url,headers={'Content-Type':'application/json'},body,pick;
+  if(p.kind==='gemini'){
+    url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    headers['x-goog-api-key']=key;body={contents:[{role:'user',parts:[{text:prompt}]}]};
+    pick=j=>(j.candidates?.[0]?.content?.parts||[]).map(x=>x.text||'').join('');
+  }else if(p.kind==='anth'){
+    url='https://api.anthropic.com/v1/messages';
+    Object.assign(headers,{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'});
+    body={model,max_tokens:maxT,messages:[{role:'user',content:prompt}]};
+    pick=j=>(j.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('');
+  }else{
+    url=p.base;headers.Authorization='Bearer '+key;
+    if(p.id==='openrouter')headers['X-Title']='Tong Dai AI';
+    body={model,messages:[{role:'user',content:prompt}]};if(!p.noMax)body.max_tokens=maxT;
+    pick=j=>j.choices?.[0]?.message?.content||'';
+  }
+  let res;
+  try{res=await fetch(url,{method:'POST',headers,body:JSON.stringify(body),signal:ctrl?.signal})}
+  catch(e){if(e.name==='AbortError')throw e;throw{status:0,msg:'Không kết nối được (bị chặn hoặc mất mạng)'}}
+  const txt=await res.text();
+  if(!res.ok)throw{status:res.status,msg:txt.slice(0,300)};
+  let j;try{j=JSON.parse(txt)}catch(e){throw{status:500,msg:'Trả về không đọc được'}}
+  const out=pick(j);if(!out)throw{status:500,msg:'AI trả về rỗng'};
+  return out;
+}
+function markFail(p,e){
+  const m=String(e.msg||'');
+  if(e.status===0){if(inClaude&&p.kind!=='sample')blocked[p.id]=1;return 'không kết nối được'}
+  if(e.status===401||e.status===403){blocked[p.id]=1;return 'key sai hoặc chưa được cấp quyền'}
+  if(e.status===402||/quota|exhaust|credit|insufficient|billing|balance/i.test(m)){S.ex[p.id]=midnight();save();return 'hết hạn mức hôm nay'}
+  if(e.status===429){S.ex[p.id]=Date.now()+(/minute|per min|rpm|try again in/i.test(m)?120e3:30*60e3);save();return 'tạm hết lượt'}
+  if(e.status>=500){S.ex[p.id]=Date.now()+60e3;return 'máy chủ lỗi/quá tải'}
+  return 'lỗi '+e.status;
+}
+function rotation(first){
+  const pool=active().filter(p=>S.mode==='std'||p.free||S.allowPaid);
+  const c=classify($('#task').value);
+  const sorted=pool.sort((a,b)=>(b.free-a.free)*(S.mode==='eco'?100:0)+score(b,c.w)-score(a,c.w));
+  if(first&&first!=='auto'){const f=byId(first);if(f&&ready(f))return[f,...sorted.filter(p=>p.id!==first)]}
+  return sorted;
+}
+async function ask(order,prompt){
+  for(const p of order){
+    if(exhausted(p.id))continue;
+    try{const t=await callAI(p,prompt);S.use[p.id]=(S.use[p.id]||0)+1;save();return{p,t}}
+    catch(e){if(e.name==='AbortError')throw e;log(`⤷ ${p.name}: ${markFail(p,e)} → chuyển AI khác`)}
+  }
+  throw new Error('Tất cả AI đều hết lượt hoặc lỗi. Thêm key khác hoặc thử lại sau.');
+}
+const clean=t=>t.replace(/!\[[^\]]*\]\([^)]*\)/g,'[ảnh đã ẩn]').replace(/<img[^>]*>/gi,'').trim();
+function buildPrompt(i,n,st,prev){
+  const task=$('#task').value.trim();
+  const rule=S.mode==='eco'?'Chỉ trả lời bằng văn bản thuần, không tạo hay chèn hình ảnh. Ngắn gọn, đúng trọng tâm.':'Chỉ trả lời bằng văn bản, không chèn hình ảnh.';
+  let s=`${rule}\nTrả lời bằng ngôn ngữ của yêu cầu gốc.\n\nYÊU CẦU GỐC CỦA KHÁCH:\n${task}\n\nNHIỆM VỤ CỦA BẠN (bước ${i+1}/${n}): ${st.task}`;
+  if(st.prev&&prev){const p=S.mode==='eco'?prev.slice(0,4000):prev;s+=`\n\nKẾT QUẢ BƯỚC TRƯỚC (dùng làm thông số đầu vào):\n${p}`}
+  return s;
+}
+
+/* ---------- Nhờ AI chia việc ---------- */
+async function aiPlan(){
+  const t=$('#task').value.trim();if(!t){log('Hãy nhập yêu cầu trước.');return}
+  const list=active();if(!list.length){log('Chưa có AI nào sẵn sàng.');return}
+  evaluate();busy(true);log('Đang nhờ AI đánh giá và chia việc…');
+  const info=list.map(p=>`- id "${p.id}": ${p.name}. Ưu: ${p.pros}. Nhược: ${p.cons}. ${p.free?'Miễn phí':'Trả phí'}.`).join('\n');
+  const prompt=`Bạn là điều phối viên. Các AI có sẵn:\n${info}\n\nYêu cầu của khách: ${t}\n\nChế độ: ${S.mode==='eco'?'tiết kiệm, tối đa 2 bước, ưu tiên AI miễn phí':'đầy đủ, 2–4 bước'}. Chia yêu cầu thành các bước nối tiếp, kết quả bước trước là đầu vào bước sau. Chọn AI hợp nhất cho mỗi bước và đánh giá ngắn từng AI cho việc này.\nChỉ trả về JSON đúng mẫu, không thêm chữ nào:\n{"buoc":[{"ai":"id","viec":"nhiệm vụ cụ thể","dung_ket_qua_truoc":true}],"danh_gia":[{"ai":"id","diem":0-100,"uu":"…","nhuoc":"…"}]}`;
+  try{
+    ctrl=new AbortController();
+    const r=await ask(rotation('auto'),prompt);
+    const j=JSON.parse((r.t.match(/\{[\s\S]*\}/)||['{}'])[0]);
+    const ids=new Set(list.map(p=>p.id));
+    if(!Array.isArray(j.buoc)||!j.buoc.length)throw new Error('AI trả kế hoạch không hợp lệ');
+    S.plan=j.buoc.slice(0,5).map((b,i)=>({ai:ids.has(b.ai)?b.ai:'auto',task:String(b.viec||''),prev:i>0&&b.dung_ket_qua_truoc!==false}));
+    if(Array.isArray(j.danh_gia)){
+      $('#evalBody').innerHTML=j.danh_gia.filter(d=>ids.has(d.ai)).map(d=>{const p=byId(d.ai);return`<tr><td><b>${esc(p.name)}</b>${p.free?'<span class="tag free">Miễn phí</span>':'<span class="tag paid">Trả phí</span>'}</td><td class="num">${esc(Number(d.diem)||'–')}%</td><td>${esc(d.uu)}</td><td>${esc(d.nhuoc)}</td></tr>`}).join('');
+      $('#evalCat').textContent='Đánh giá bởi '+r.p.name;
+    }
+    save();renderPlan();log('Kế hoạch do '+r.p.name+' lập. Bạn có thể sửa trước khi chạy.');
+  }catch(e){if(e.name!=='AbortError'){log('Không lập được kế hoạch bằng AI ('+(e.message||e.msg)+'). Dùng cách chia tự động.');autoPlan()}}
+  busy(false);
+}
+
+/* ---------- Giao diện kế hoạch ---------- */
+function renderPlan(){
+  if(!S.plan)S.plan=[{ai:'auto',task:'Thực hiện đầy đủ yêu cầu.',prev:false}];
+  const opts=sel=>`<option value="auto"${sel==='auto'?' selected':''}>Tự chọn (luân phiên)</option>`+P.filter(ready).map(p=>`<option value="${p.id}"${sel===p.id?' selected':''}>${esc(p.name)}</option>`).join('');
+  $('#steps').innerHTML=S.plan.map((st,i)=>`<div class="step card" data-n="${i+1}" data-i="${i}">
+    <div class="hd"><select aria-label="AI cho bước ${i+1}" data-f="ai">${opts(st.ai)}</select><button class="sm" data-del="${i}" aria-label="Xóa bước">Xóa</button></div>
+    <textarea rows="2" data-f="task" aria-label="Nhiệm vụ bước ${i+1}">${esc(st.task)}</textarea>
+    ${i>0?`<label class="chk"><input type="checkbox" data-f="prev"${st.prev?' checked':''}> Dùng kết quả bước ${i} làm thông số</label>`:''}
+    <div class="out hide" id="o${i}"></div></div>`).join('');
+  $('#planHint').textContent=S.mode==='eco'?'Tiết kiệm: chỉ chữ, ưu tiên AI miễn phí, tự chuyển AI khi hết lượt.':'Đầy đủ: mỗi bước một AI, kết quả bước trước nối vào bước sau.';
+}
+$('#steps').addEventListener('input',e=>{const box=e.target.closest('.step');if(!box)return;const st=S.plan[+box.dataset.i],f=e.target.dataset.f;if(f==='task')st.task=e.target.value;else if(f==='ai')st.ai=e.target.value;else if(f==='prev')st.prev=e.target.checked;save()});
+$('#steps').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;S.plan.splice(+d,1);if(!S.plan.length)S.plan=null;save();renderPlan()});
+$('#bAdd').onclick=()=>{S.plan=S.plan||[];S.plan.push({ai:'auto',task:'Hoàn thiện kết quả bước trước.',prev:true});save();renderPlan()};
+
+let ctrl=null;
+const log=m=>{$('#log').textContent=m+'\n'+$('#log').textContent.split('\n').slice(0,6).join('\n')};
+function busy(b){for(const id of['#bRun','#bEval','#bAiPlan','#bAdd'])$(id).disabled=b;$('#bStop').classList.toggle('hide',!b);$('#bRun').textContent=b?'Đang chạy…':'Chạy'}
+$('#bStop').onclick=()=>{ctrl?.abort();busy(false);log('Đã dừng.')};
+
+async function run(){
+  const t=$('#task').value.trim();if(!t){log('Hãy nhập yêu cầu trước.');return}
+  if(!active().length){log('Chưa có AI nào sẵn sàng. Vào tab "AI của tôi".');show('ais');return}
+  if(!S.plan)S.mode==='eco'?renderPlan():autoPlan();
+  ctrl=new AbortController();busy(true);$('#final').classList.add('hide');$('#log').textContent='';
+  let prev='',rec={t,time:new Date().toLocaleString('vi-VN'),mode:S.mode,steps:[]};
+  try{
+    for(let i=0;i<S.plan.length;i++){
+      const st=S.plan[i],o=$('#o'+i);
+      log(`Bước ${i+1}: đang chạy…`);
+      const r=await ask(rotation(st.ai),buildPrompt(i,S.plan.length,st,prev));
+      prev=clean(r.t);o.textContent=`[${r.p.name}]\n`+prev;o.classList.remove('hide');
+      rec.steps.push({ai:r.p.name,out:prev});log(`Bước ${i+1}: xong bởi ${r.p.name}`);
+    }
+    $('#finalText').textContent=prev;$('#final').classList.remove('hide');
+    S.hist.unshift(rec);S.hist=S.hist.slice(0,20);save();renderHis();
+  }catch(e){if(e.name!=='AbortError')log(e.message)}
+  busy(false);renderAIs();
+}
+$('#bRun').onclick=run;$('#bEval').onclick=autoPlan;$('#bAiPlan').onclick=aiPlan;
+async function copy(txt,btn){try{await navigator.clipboard.writeText(txt);btn.textContent='Đã chép'}catch(e){btn.textContent='Không chép được'}setTimeout(()=>btn.textContent='Sao chép',1500)}
+$('#bCopy').onclick=e=>copy($('#finalText').textContent,e.target);
+
+/* ---------- Tab AI ---------- */
+function renderAIs(){
+  const vis=P.filter(p=>!p.keyless||sampleFn);
+  $('#aiList').innerHTML=vis.map(p=>{const c=cfg(p.id);const on=p.keyless?c.on!==false:c.on;
+    const st=blocked[p.id]?'Không dùng được ở đây':(S.ex[p.id]||0)>Date.now()?'Hết lượt tới '+new Date(S.ex[p.id]).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'Sẵn sàng';
+    return`<div class="ai card" data-id="${p.id}"><div class="top"><div><b>${esc(p.name)}</b>${p.free?'<span class="tag free">Có miễn phí</span>':'<span class="tag paid">Trả phí</span>'}<div class="mute">Hôm nay: ${S.use[p.id]||0} lượt · ${st}</div></div>
+    <label class="sw" aria-label="Bật ${esc(p.name)}"><input type="checkbox" data-f="on"${on?' checked':''}><span></span></label></div>
+    <div class="mute" style="margin-top:6px">+ ${esc(p.pros)}<br>− ${esc(p.cons)}</div>
+    ${p.keyless?'':`<div class="grid"><input type="password" data-f="key" placeholder="Dán API key" value="${esc(c.key)}" autocomplete="off">
+    <input data-f="model" list="m_${p.id}" placeholder="Model: ${esc(p.models[0])}" value="${esc(c.model)}"><datalist id="m_${p.id}">${p.models.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
+    <div class="row"><a href="${p.url}" target="_blank" rel="noopener">Lấy key ↗</a><button class="sm" data-test="${p.id}" style="margin-left:auto">Thử kết nối</button></div><div class="mute" id="t_${p.id}"></div></div>`}
+    </div>`}).join('');
+  const n=active().length;$('#aiCount').textContent=n?'('+n+')':'';
+}
+$('#aiList').addEventListener('input',e=>{const box=e.target.closest('.ai');if(!box)return;const c=cfg(box.dataset.id),f=e.target.dataset.f;if(f==='on')c.on=e.target.checked;else if(f)c[f]=e.target.value;delete blocked[box.dataset.id];save();$('#aiCount').textContent=active().length?'('+active().length+')':''});
+$('#aiList').addEventListener('change',()=>renderPlan());
+$('#aiList').addEventListener('click',async e=>{const id=e.target.dataset.test;if(!id)return;const p=byId(id),out=$('#t_'+id);out.textContent='Đang thử…';
+  try{const t=await callAI(p,'Trả lời đúng một từ: OK');out.textContent='Kết nối tốt: '+t.slice(0,40)}catch(er){out.textContent='Lỗi: '+markFail(p,er)+(er.msg?' — '+String(er.msg).slice(0,120):'')}});
+$('#allowPaid').checked=S.allowPaid;$('#allowPaid').onchange=e=>{S.allowPaid=e.target.checked;save()};
+$('#bReset').onclick=()=>{S.ex={};blocked={};save();renderAIs()};
+
+/* ---------- Lịch sử ---------- */
+function renderHis(){
+  $('#hisList').innerHTML=S.hist.length?S.hist.map((h,i)=>`<div class="card" style="margin-bottom:10px"><div class="mute">${esc(h.time)} · ${h.mode==='eco'?'Tiết kiệm':'Đầy đủ'} · ${esc(h.steps.map(s=>s.ai).join(' → '))}</div><b>${esc(h.t.slice(0,140))}</b><div class="out">${esc(h.steps.at(-1)?.out||'')}</div><div class="row" style="margin-top:8px"><button class="sm" data-cp="${i}">Sao chép</button><button class="sm" data-re="${i}">Dùng lại yêu cầu</button></div></div>`).join(''):'<p class="mute">Chưa có lần chạy nào.</p>';
+}
+$('#hisList').addEventListener('click',e=>{const c=e.target.dataset.cp,r=e.target.dataset.re;if(c!=null)copy(S.hist[+c].steps.at(-1)?.out||'',e.target);if(r!=null){$('#task').value=S.hist[+r].t;show('job')}});
+
+/* ---------- Tab & chế độ ---------- */
+function show(t){for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);for(const s of['job','ais','his'])$('#'+s).classList.toggle('hide',s!==t);if(t==='ais')renderAIs()}
+for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>show(b.dataset.t);
+function setMode(m){S.mode=m;$('#mEco').setAttribute('aria-pressed',m==='eco');$('#mStd').setAttribute('aria-pressed',m==='std');S.plan=null;save();renderPlan()}
+$('#mEco').onclick=()=>setMode('eco');$('#mStd').onclick=()=>setMode('std');
+setMode(S.mode);renderAIs();renderHis();
+
+/* ---------- Môi trường ---------- */
+(function tryC(n){if(!window.claude?.use){if(n<40)setTimeout(()=>tryC(n+1),250);return}
+  window.claude.use('sample').then(s=>{if(!s)return;sampleFn=s;inClaude=true;
+    const env=$('#env');env.classList.remove('hide');
+    env.textContent='Bạn đang mở trang trong Claude: ở đây chỉ "Claude (sẵn trong app)" chạy được, các AI dùng key riêng bị chặn kết nối. Để dùng tất cả AI, hãy mở bản đã đăng lên web của bạn bằng Safari.';
+    renderAIs();renderPlan()}).catch(()=>{});
+})(0);
+}
+</script>
+</body>
+</html>
