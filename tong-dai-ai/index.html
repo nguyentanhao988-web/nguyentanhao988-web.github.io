@@ -158,6 +158,8 @@ const midnight=()=>{const d=new Date();d.setHours(24,0,0,0);return d.getTime()};
 let S={k:{},mode:'eco',allowPaid:false,ex:{},use:{d:today()},hist:[],plan:null,seen:false};
 try{const o=JSON.parse(localStorage.getItem('tongdai1')||'null');if(o)S=Object.assign(S,o)}catch(e){}
 if(!S.v2){S.plan=null;S.v2=1}
+S.ok=S.ok||{};
+const sig=id=>(cfg(id).key||'').slice(-8);
 if(S.use.d!==today())S.use={d:today()};
 const save=()=>{try{localStorage.setItem('tongdai1',JSON.stringify(S))}catch(e){}};
 let sampleFn=null,inClaude=false,blocked={},ctrl=null;
@@ -215,7 +217,7 @@ async function callAI(p,prompt,sig){
 function markFail(p,e){
   const m=String(e.msg||'');
   if(e.status===0){if(inClaude&&p.kind!=='sample')blocked[p.id]=1;return 'không kết nối được'}
-  if(e.status===401||e.status===403||(e.status===400&&/api key|API_KEY/i.test(m))){blocked[p.id]=1;return 'key sai'}
+  if(e.status===401||e.status===403||(e.status===400&&/api key|API_KEY/i.test(m))){blocked[p.id]=1;delete S.ok[p.id];save();return 'key sai'}
   if(e.status===402||/quota|exhaust|credit|insufficient|billing|balance/i.test(m)){S.ex[p.id]=midnight();save();return 'hết lượt hôm nay'}
   if(e.status===429){S.ex[p.id]=Date.now()+(/minute|per min|rpm|try again in/i.test(m)?120e3:30*60e3);save();return 'tạm hết lượt'}
   if(e.status>=500){S.ex[p.id]=Date.now()+60e3;return 'máy chủ quá tải'}
@@ -336,6 +338,7 @@ let tmr={},T={},seq={};
 function statusOf(p){
   const t=T[p.id];if(!cfg(p.id).key.trim())return{cls:'',text:'Chưa kết nối',done:false};
   if(t?.st==='checking')return{cls:'',text:'Đang kiểm tra…',done:false};
+  if(!t&&S.ok[p.id]!==sig(p.id))return{cls:'',text:'Chưa kiểm tra',done:false};
   if(t?.st==='err'||blocked[p.id])return{cls:'err',text:'Chưa được',done:false};
   if((S.ex[p.id]||0)>Date.now())return{cls:'err',text:'Hết lượt',done:true};
   return{cls:'ok',text:'✓ Đã kết nối',done:true};
@@ -356,12 +359,12 @@ async function testKey(id,my,attempt){
   for(const m of list){
     const keep=c.model;c.model=m;
     try{await callAI(p,'Trả lời đúng một từ: OK');if(seq[id]!==my)return;
-      if(!keep&&m===p.models[0])c.model='';save();delete blocked[id];delete S.ex[id];T[id]={st:'ok',msg:''};setStatus(id);return}
-    catch(e){c.model=keep;err=e;if(e.status===402||/insufficient_quota|insufficient balance|balance|billing|credit|exceeded your current quota/i.test(String(e.msg||'')))break;if(e.status===429){if(seq[id]!==my)return;delete blocked[id];T[id]={st:'ok',msg:'Key đúng, nhưng AI này đang tạm hết lượt.'};setStatus(id);return}
+      if(!keep&&m===p.models[0])c.model='';S.ok[id]=sig(id);save();delete blocked[id];delete S.ex[id];T[id]={st:'ok',msg:''};setStatus(id);return}
+    catch(e){c.model=keep;err=e;if(e.status===402||/insufficient_quota|insufficient balance|balance|billing|credit|exceeded your current quota/i.test(String(e.msg||'')))break;if(e.status===429){if(seq[id]!==my)return;delete blocked[id];S.ok[id]=sig(id);save();T[id]={st:'ok',msg:'Key đúng, nhưng AI này đang tạm hết lượt.'};setStatus(id);return}
       if(e.status!==404)break}
   }
   if(seq[id]!==my)return;
-  delete blocked[id];
+  delete blocked[id];delete S.ok[id];save();
   const why=detail(err?.msg);
   const raw=String(err?.msg||'');
   if(err?.status===402||/insufficient_quota|insufficient balance|balance|billing|credit|exceeded your current quota/i.test(raw)){T[id]={st:'err',msg:'Key đúng, nhưng tài khoản chưa có tiền API (gói Plus/Pro không tính). Nạp tiền ở mục Billing, hoặc dùng miễn phí qua OpenRouter.'};setStatus(id);return}
@@ -419,6 +422,7 @@ function setMode(m){S.mode=m;$('#mEco').setAttribute('aria-pressed',m==='eco');$
   $('#modeHint').textContent=m==='eco'?'Chỉ chữ, dùng AI miễn phí, tự chuyển AI khi hết lượt.':'Nhiều AI phối hợp: phân tích → thực hiện → kiểm tra.';save();renderPlan()}
 $('#mEco').onclick=()=>setMode('eco');$('#mStd').onclick=()=>setMode('std');
 setMode(S.mode);renderConn();renderHis();
+for(const p of P)if(!p.keyless&&cfg(p.id).key.trim()&&S.ok[p.id]!==sig(p.id))startTest(p.id,300);
 {const code=new URLSearchParams(location.search).get('code');if(code)orReturn(code);else if(!S.seen&&!active().length)openOnb()}
 
 /* ---------- Trong Claude ---------- */
