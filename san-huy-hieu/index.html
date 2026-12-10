@@ -42,7 +42,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .hint.off{opacity:0}
 #loc{position:absolute;z-index:900;right:12px;bottom:calc(var(--bh,230px) + 18px);width:48px;height:48px;padding:0;font-size:22px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:50%;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .me{position:relative;width:24px;height:24px;border-radius:50%;background:#1f7fc4;border:4px solid #fff;box-shadow:0 0 0 8px rgba(31,127,196,.25),0 2px 6px rgba(0,0,0,.4)}
-.me i{position:absolute;left:12px;top:-34px;width:44px;height:44px;transform-origin:50% 90%;font-style:normal;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}.me i svg{width:100%;height:100%}
+.me i{position:absolute;left:10px;top:-52px;width:64px;height:64px;transform-origin:50% 90%;font-style:normal;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}.me i svg{width:100%;height:100%}
 .wild{position:relative;width:64px;height:64px}
 .wild svg{width:100%;height:100%;filter:drop-shadow(0 4px 4px rgba(0,0,0,.3));animation:sniff 1.6s ease-in-out infinite}
 .wild::before{content:"";position:absolute;inset:4px;border-radius:50%;animation:pulse 1.6s infinite}
@@ -136,8 +136,17 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .hrt{position:absolute;font-size:24px;pointer-events:none;animation:hrt 1.4s ease-out forwards}
 @keyframes hrt{from{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1;transform:translateY(-10px) scale(1.2)}to{opacity:0;transform:translateY(-70px)}}
 .dimg{width:100%;height:100%;object-fit:contain;display:block}
-.me i.walking{animation:wag .28s ease-in-out infinite alternate}
-@keyframes wag{from{transform:rotate(-9deg) translateY(0)}to{transform:rotate(9deg) translateY(-3px)}}
+.me i.left .dimg,.me i.left svg{transform:scaleX(-1)}
+.me i.walking{animation:step .5s ease-in-out infinite}
+.me i.walking span{position:absolute;inset:0}.me i.walking .f1{animation:fA .5s linear infinite}.me i.walking .f2{animation:fB .5s linear infinite}
+@keyframes fA{0%,49%{opacity:1}50%,100%{opacity:0}}@keyframes fB{0%,49%{opacity:0}50%,100%{opacity:1}}
+@keyframes step{0%,100%{transform:translateY(0) rotate(-2deg)}25%{transform:translateY(-3px) rotate(0)}50%{transform:translateY(0) rotate(2deg)}75%{transform:translateY(-3px) rotate(0)}}
+.me i.running{animation:gallop .3s ease-in-out infinite}
+@keyframes gallop{50%{transform:translateY(-6px) rotate(-6deg)}}
+.me i.eating{animation:munch .35s ease-in-out infinite}@keyframes munch{50%{transform:translateY(2px) scale(1.04,.96)}}
+.me i.hopping{animation:hop .5s ease-out 3}
+.me i.sniffing{animation:sniff .6s ease-in-out infinite}
+.me i.resting{animation:breathe 3s ease-in-out infinite}
 .stg .sp{display:block;aspect-ratio:1;background:#fff3d6;border-radius:14px}.stg .sp svg,.stg .sp img{width:100%;height:100%}
 .rdog img{filter:drop-shadow(0 6px 6px rgba(0,0,0,.25))}
 .rdog.a-wiggle{animation:wig .35s ease-in-out 3}
@@ -271,12 +280,15 @@ function dogSVG(stage,full=60,wild=false,sleep=false){
 }
 
 /* ---------- dog pictures: AI-made pictures in dogs/ when present, otherwise the hand-drawn dog ---------- */
-const POSES=['idle','walk','sleep','play'],AV={};
+const POSES=['idle','walk','sleep','play','walk2','run','eat','happy','beg','lie','sniff','scratch','belly','stretch','bark'],AV={};
+/* when a gesture picture is missing, show the closest one we have */
+const FALL={walk2:'walk',run:'walk',eat:'idle',happy:'play',beg:'idle',lie:'sleep',sniff:'walk',scratch:'idle',belly:'play',stretch:'play',bark:'idle',walk:'idle',sleep:'idle',play:'idle'};
+const artKey=(st,p)=>{let q=p;while(q&&!AV[st+'_'+q])q=FALL[q];return q?st+'_'+q:null};
 function probeArt(){[0,1,2,3].forEach(st=>POSES.forEach(p=>{const im=new Image();im.onload=()=>{AV[st+'_'+p]=1;artReady()};im.src='dogs/'+st+'_'+p+'.png'}))}
 let artT=null;function artReady(){clearTimeout(artT);artT=setTimeout(()=>{render();setMe();if(!$('roomOv').hidden)drawRoom()},200)}
 function dogArt(stage,pose,full,wild){
-  const k=stage+'_'+pose,k2=stage+'_idle';
-  if(!wild&&(AV[k]||AV[k2]))return '<img class="dimg" alt="" src="dogs/'+(AV[k]?k:k2)+'.png">';
+  const k=artKey(stage,pose);
+  if(!wild&&k)return '<img class="dimg" alt="" src="dogs/'+k+'.png">';
   return dogSVG(stage,full==null?70:full,!!wild,pose==='sleep');
 }
 /* ---------- barks: made on the phone (no sound files); voice changes with each stage ---------- */
@@ -300,6 +312,28 @@ function bark(stage,times){
     t+=v.gap;
   }
 }
+/* when food arrives: excited yips, crunchy chewing, then a happy little whine */
+function eatSound(stage){
+  const ac=audio();if(!ac)return;const b=[1150,820,540,430][stage];let t=ac.currentTime+.02;
+  const tone=(f0,f1,d,vol,type,q)=>{const o=ac.createOscillator(),g=ac.createGain(),bp=ac.createBiquadFilter();o.type=type||'sawtooth';bp.type='bandpass';bp.frequency.value=f1*1.5;bp.Q.value=q||5;
+    o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d*.8);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(bp);bp.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.02)};
+  const crunch=(d,vol)=>{const len=Math.floor(ac.sampleRate*d),buf=ac.createBuffer(1,len,ac.sampleRate),ch=buf.getChannelData(0);
+    for(let k=0;k<len;k++)ch[k]=(Math.random()*2-1)*Math.pow(1-k/len,2)*(Math.random()<.3?1:.35);
+    const n=ac.createBufferSource(),g=ac.createGain(),hp=ac.createBiquadFilter();n.buffer=buf;hp.type='highpass';hp.frequency.value=1200+Math.random()*1500;g.gain.value=vol;n.connect(hp);hp.connect(g);g.connect(ac.destination);n.start(t)};
+  /* 1. excited yips (puppy: high and many; elder: one low "woof") */
+  const yips=[3,2,2,1][stage];for(let i=0;i<yips;i++){tone(b,b*1.4,.1,.45);t+=.13}
+  t+=.08;
+  /* 2. chewing: crunch crunch */
+  for(let i=0;i<6;i++){crunch(.05+Math.random()*.03,.5);t+=.12+Math.random()*.05}
+  /* 3. contented whine with a little wobble */
+  t+=.05;const o=ac.createOscillator(),g=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();o.type='triangle';
+  o.frequency.setValueAtTime(b*1.15,t);o.frequency.linearRampToValueAtTime(b*1.35,t+.25);o.frequency.linearRampToValueAtTime(b*.95,t+.6);
+  lfo.frequency.value=9;lg.gain.value=b*.04;lfo.connect(lg);lg.connect(o.frequency);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.05);g.gain.exponentialRampToValueAtTime(.001,t+.65);
+  o.connect(g);g.connect(ac.destination);o.start(t);lfo.start(t);o.stop(t+.7);lfo.stop(t+.7);
+}
+const EATS=['Ẳng ẳng ẳng! *nhai rộp rộp* ư ư~','Gâu gâu! *nhai nhóp nhép* ư~','Gâu! *nhai rắc rắc* hừm~','Gâu… *nhai chầm chậm* ư…'];
 function snore(){const ac=audio();if(!ac)return;const t=ac.currentTime+.02,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(90,t);o.frequency.linearRampToValueAtTime(70,t+.9);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18,t+.4);g.gain.linearRampToValueAtTime(0,t+.95);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+1)}
 document.addEventListener('pointerdown',()=>audio(),{once:true});
 
@@ -436,8 +470,17 @@ const FakeL=L.GridLayer.extend({createTile(co){const c=document.createElement('c
   return c}});
 
 let map=null,gps=false,follow=true,T=null,meM,meC,layer,started=false,fake=false;
-let moving=false;
-const meHtml=()=>'<div class="me">'+(S.dog?'<i class="'+(moving?'walking':'')+'">'+dogArt(S.dog.stage,moving?'walk':'idle',S.dog.full)+'</i>':'')+'</div>';
+let moving=false,speed=0,faceL=false,mePose='idle',meUntil=0,meKey='';
+/* what the dog beside you is doing right now */
+function meHtml(){
+  if(!S.dog)return '<div class="me"></div>';const st=S.dog.stage;let p=mePose,cls='';
+  if(p==='walk'){cls='walking';const a=dogArt(st,'walk',S.dog.full),b=artKey(st,'walk2')?dogArt(st,'walk2',S.dog.full):a;return '<div class="me"><i class="walking'+(faceL?' left':'')+'"><span class="f1">'+a+'</span><span class="f2">'+b+'</span></i></div>'}
+  if(p==='run')cls='running';else if(p==='eat')cls='eating';else if(p==='happy'||p==='bark')cls='hopping';else if(p==='sniff')cls='sniffing';else cls='resting';
+  return '<div class="me"><i class="'+cls+(faceL?' left':'')+'">'+dogArt(st,p,S.dog.full)+'</i></div>'}
+function meSet(p,ms){mePose=p;meUntil=ms?performance.now()+ms:0;const k=p+(faceL?'L':'R');if(k!==meKey){meKey=k;setMe()}}
+/* little things a real dog does while you stand still; each stage has its own habits */
+const IDLE=[['sniff','scratch','belly','stretch','happy','bark','idle'],['sniff','scratch','bark','happy','stretch','beg','idle'],['sniff','bark','idle','stretch','scratch','lie'],['lie','lie','sleep','sniff','scratch','idle']];
+let nextIdle=0,sniffed={};
 function initMap(){
   map=L.map('map',{zoomControl:false,attributionControl:false,maxZoom:19,minZoom:13}).setView([S.lat,S.lon],17);
   initGL();
@@ -448,7 +491,7 @@ function initMap(){
   map.on('click',e=>{if(!gps){T={lat:e.latlng.lat,lon:e.latlng.lng};follow=true}});
   hint();
 }
-const setMe=()=>{if(meM)meM.setIcon(L.divIcon({className:'',html:meHtml(),iconSize:[24,24]}))};
+const setMe=()=>{meKey=mePose+(faceL?'L':'R');if(meM)meM.setIcon(L.divIcon({className:'',html:meHtml(),iconSize:[24,24]}))};
 let hintT;
 function hint(){
   const h=$('hint');h.classList.remove('off');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.add('off'),fake?9000:6000);
@@ -488,9 +531,22 @@ function loop(now){
   meM.setLatLng([S.lat,S.lon]);meC.setLatLng([S.lat,S.lon]);
   if(follow&&(!lastPan||dm(lastPan,S)>1)){centerMe(false);lastPan={lat:S.lat,lon:S.lon}}
   /* moving? (more than ~0.6 m in the last second) -> walking pose, tail wagging */
-  if(now-lastMv>1000){const m=!!(mvFrom&&dm(mvFrom,S)>.6);mvFrom={lat:S.lat,lon:S.lon};lastMv=now;if(m!==moving){moving=m;setMe()}}
-  /* walk over food to pick it up */
-  if(S.dog){let got=null;S.foods=S.foods.filter(f=>{if(dist(f)<PICK){S.ftaken[f.key]=1;got=f;return false}return true});
+  if(now-lastMv>1000){const d_=mvFrom?dm(mvFrom,S):0;moving=d_>.6;speed=d_*1000/(now-lastMv||1000);
+    if(moving&&mvFrom){const dx=S.lon-mvFrom.lon;if(Math.abs(dx)>1e-7)faceL=dx<0}
+    mvFrom={lat:S.lat,lon:S.lon};lastMv=now}
+  if(S.dog){
+    const busy=meUntil&&now<meUntil;
+    if(moving){if(!busy||mePose==='sniff')meSet(speed>2.6?'run':'walk')}
+    else if(!busy){
+      if(mePose==='walk'||mePose==='run'){meSet('idle');nextIdle=now+rnd(3000,5000)}
+      else if(now>nextIdle){const night=isNight(),hungry=S.dog.full<30,L_=night?['sleep','lie','sleep']:hungry?['beg','lie','sniff']:IDLE[S.dog.stage];
+        const p=L_[Math.floor(Math.random()*L_.length)];meSet(p,p==='idle'?0:rnd(2600,4200));nextIdle=now+rnd(6500,10000);
+        if(p==='bark'&&!document.hidden&&$('roomOv').hidden)bark(S.dog.stage,1)}
+      else if(meUntil&&now>=meUntil&&mePose!=='idle')meSet('idle')}
+    /* the dog smells food before you get there */
+    S.foods.forEach(f=>{const x=dist(f);if(x<55&&x>=PICK&&!sniffed[f.key]){sniffed[f.key]=1;if(!moving)meSet('sniff',2500);toast('👃 '+esc(S.dog.name)+' đánh hơi thấy '+fd(f.id).e+' '+fd(f.id).n+' ở gần ('+Math.round(x)+' m)!')}});
+    /* walk close to food and the dog grabs it by itself */
+    let got=null;S.foods=S.foods.filter(f=>{if(dist(f)<PICK){S.ftaken[f.key]=1;got=f;return false}return true});
     if(got){draw();eat(got.id)}}
   if(now-lastLive>500){lastLive=now;dogTick();live()}
   if(now-lastSave>2000){lastSave=now;save()}
@@ -535,11 +591,12 @@ function eat(id){
   d.full+=F.v;let evo=false;
   while(d.full>100&&d.stage<3){d.full-=100;d.stage++;evo=true}
   if(d.stage===3&&d.full>100)d.full=100;
-  save();render();setMe();
+  save();render();meSet('eat',2600);setTimeout(()=>{if(mePose==='idle'||mePose==='eat')meSet('happy',1800)},2600);eatSound(d.stage);
+  const p0=$('dPic');if(p0){p0.innerHTML=dogArt(d.stage,'eat',d.full);setTimeout(()=>{const q=$('dPic');if(q)q.innerHTML=dogArt(S.dog.stage,'happy',S.dog.full)},2600);setTimeout(()=>{const q=$('dPic');if(q)q.innerHTML=dogArt(S.dog.stage,'idle',S.dog.full)},4400)}
   const bar=$('fullBar');if(bar){const g=document.createElement('span');g.className='gain';g.textContent='+'+F.v+' '+F.e;bar.appendChild(g);setTimeout(()=>g.remove(),1500)}
   const p=$('dPic');if(p){p.classList.remove('yum');void p.offsetWidth;p.classList.add('yum')}
-  if(evo)showMsg(d.stage,'Tiến hoá: '+STAGES[d.stage].n+'!',esc(d.name)+' đã lên cấp '+(d.stage+1)+'/4. '+STAGES[d.stage].d+' Điểm no còn '+Math.floor(d.full)+'/100.');
-  else toast(F.e+' '+F.n+': '+esc(d.name)+' +'+F.v+' no → '+Math.floor(d.full)+'/100');
+  if(evo)setTimeout(()=>showMsg(d.stage,'Tiến hoá: '+STAGES[d.stage].n+'!',esc(d.name)+' đã lên cấp '+(d.stage+1)+'/4. '+STAGES[d.stage].d+' Điểm no còn '+Math.floor(d.full)+'/100.'),2300);
+  else toast('😋 '+esc(d.name)+': '+EATS[d.stage]+' '+F.e+' +'+F.v+' no → '+Math.floor(d.full)+'/100');
 }
 
 /* ---------- capture mini-game ---------- */
@@ -610,11 +667,21 @@ function openRoom(){
   const st=S.dog.stage,sl=isNight();
   if(sl)snore();else{bark(st);act(['wiggle','spin','stand','yawn'][st],st===3?1600:900)}
   toast(sl?esc(S.dog.name)+' đang ngủ… khò khò 💤':esc(S.dog.name)+': '+VOICE[st].name+' '+['(mừng rỡ lăn tròn)','(chạy vòng vòng đón bạn)','(đứng nghiêm chào đón)','(ngáp dài rồi vẫy đuôi chậm rãi)'][st]);
-  clearInterval(roomT);roomT=setInterval(()=>{if($('roomOv').hidden){clearInterval(roomT);return}roomInfo()},1000);
+  if(!sl)setPose(['belly','happy','bark','stretch'][st],st===3?2200:1600);
+  clearInterval(roomT);let tick=0,nextR=rnd(6,9);roomT=setInterval(()=>{if($('roomOv').hidden){clearInterval(roomT);return}roomInfo();
+    /* left alone, the dog finds something to do */
+    if(++tick>=nextR&&!isNight()&&!poseBusy()){tick=0;nextR=rnd(6,10);const d=S.dog,hungry=d.full<30;
+      const R=hungry?[['beg','wiggle','nhìn bạn với đôi mắt cún con… bé đói rồi!'],['lie','nod','nằm dài chờ cơm']]:ROOMIDLE[d.stage];
+      const r=R[Math.floor(Math.random()*R.length)];setPose(r[0],rnd(2600,4000));if(r[1])act(r[1],1000);if(r[0]==='bark')bark(d.stage,1);if(r[2]&&Math.random()<.6)toast(esc(d.name)+' '+r[2])}},1000);
 }
 const isNight=()=>{const h=new Date().getHours();return h>=21||h<6};
-let pose='idle',poseT=null;
-function setPose(p,ms){const d=S.dog;pose=p;$('roomDog').innerHTML=dogArt(d.stage,p,d.full);clearTimeout(poseT);if(ms)poseT=setTimeout(()=>setPose(isNight()?'sleep':'idle'),ms)}
+let pose='idle',poseT=null,poseEnd=0;const poseBusy=()=>Date.now()<poseEnd;
+const ROOMIDLE=[
+ [['sniff','','hít hít khắp sàn nhà'],['scratch','','gãi tai sột soạt'],['belly','wiggle','lăn ra đòi gãi bụng'],['stretch','','vươn vai một cái thật dài'],['happy','hop2','nhảy tưng tưng một mình'],['lie','','nằm bẹp ra sàn']],
+ [['sniff','','lục lọi tìm đồ chơi'],['bark','wiggle','sủa bâng quơ ra cửa sổ'],['scratch','','gãi ngứa'],['run','zoom','chạy vòng quanh phòng'],['beg','','ngồi chầu chờ bạn chơi cùng'],['stretch','','vươn vai']],
+ [['lie','','nằm canh cửa'],['sniff','','đi tuần quanh nhà'],['bark','stand','sủa một tiếng cảnh giác'],['stretch','','vươn vai khởi động'],['idle','proud','ngồi thẳng lưng oai vệ']],
+ [['lie','','nằm lim dim'],['sleep','','chợp mắt một chút'],['lie','nod','gật gù buồn ngủ'],['scratch','','gãi tai chậm rãi'],['sniff','slow','lững thững đi một vòng']]];
+function setPose(p,ms){const d=S.dog;pose=p;$('roomDog').innerHTML=dogArt(d.stage,p,d.full);clearTimeout(poseT);poseEnd=ms?Date.now()+ms:0;if(ms)poseT=setTimeout(()=>setPose(isNight()?'sleep':'idle'),ms)}
 function act(cls,ms){const g=$('roomDog');g.classList.remove('a-wiggle','a-spin','a-stand','a-yawn','a-roll','a-hop2','a-proud','a-nod','a-tumble','a-zoom','a-leap','a-slow');void g.offsetWidth;g.classList.add('a-'+cls);setTimeout(()=>g.classList.remove('a-'+cls),ms||900)}
 function drawRoom(){
   const d=S.dog;$('roomBg').innerHTML=roomSVG();
@@ -630,16 +697,17 @@ $('roomDog').addEventListener('click',e=>{
   const R=$('room').getBoundingClientRect(),x=e.clientX-R.left,y=e.clientY-R.top,d=S.dog,sl=isNight(),st=d.stage;
   for(let i=0;i<(sl?1:3);i++)setTimeout(()=>heart(x+rnd(-30,30),y+rnd(-20,10),sl?'💤':'❤️'),i*120);
   if(sl){snore();toast(esc(d.name)+' đang ngủ say… suỵt!');return}
-  if(d.full<30){bark(st,1);act('nod',900);toast(esc(d.name)+' vẫy đuôi yếu ớt — bé đang đói, đi tìm thức ăn nhé!');return}
+  if(d.full<30){bark(st,1);setPose('beg',2500);act('nod',900);toast(esc(d.name)+' vẫy đuôi yếu ớt — bé đang đói, đi tìm thức ăn nhé!');return}
   /* petting: a different reaction for each stage */
   const R_=[['roll','lăn ra cho bạn gãi bụng'],['hop2','nhảy cẫng lên hai lần'],['proud','ngồi thẳng, ngẩng cao đầu đầy tự hào'],['nod','gật gù, nheo mắt tận hưởng']][st];
-  bark(st,1);act(R_[0],st===3?1500:900);toast(esc(d.name)+' '+R_[1]+'! ❤️');
+  bark(st,1);setPose(['belly','happy','happy','lie'][st],st===3?2600:2000);act(R_[0],st===3?1500:900);toast(esc(d.name)+' '+R_[1]+'! ❤️');
 });
 $('ball').addEventListener('click',()=>{
   const b=$('ball'),d=S.dog,st=d.stage;if(isNight()){toast(esc(d.name)+' đang ngủ, mai chơi tiếp nhé!');return}
   b.classList.remove('roll');void b.offsetWidth;b.classList.add('roll');
   /* fetching: puppy tumbles, junior zooms, adult leaps, elder strolls */
   const P=[['tumble','đuổi theo bóng rồi… vấp ngã lăn quay 😂'],['zoom','lao vun vút bắt bóng trong nháy mắt!'],['leap','bật cao bắt gọn quả bóng trên không!'],['slow','thong thả đi nhặt bóng rồi nằm nghỉ 😌']][st];
+  setPose(st===3?'walk':'run',700);
   setTimeout(()=>{setPose('play',st===3?2200:1400);act(P[0],st===3?2000:1100);if(st<3)bark(st,st===2?1:2)},300);
   setTimeout(()=>toast(esc(d.name)+' '+P[1]),900);
 });
