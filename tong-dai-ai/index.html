@@ -64,13 +64,23 @@ input,select,textarea{width:100%;min-height:44px;font-size:16px;border:1.5px sol
 .ai:not(.done) .edrow{display:none}
 details>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;color:var(--teal);list-style:none}
 details>summary::-webkit-details-marker{display:none}
+.sec{font-size:18px;margin:22px 0 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.chip{display:flex;gap:8px;align-items:center;min-height:48px;padding:6px 10px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font-weight:600;cursor:pointer}
+.chip:has(input:checked){border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.chip input{width:20px;height:20px;min-height:0;margin:0 0 0 auto;accent-color:var(--teal)}
 .foot{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 0 14px;display:grid;gap:6px}
 .foot .pri{min-height:52px;font-size:17px}
 </style>
 <section id="onb" class="wrap hide">
   <div class="banner hide" data-emb style="margin-top:14px"><b>Bạn đang mở trang bên trong app Claude.</b> Ở đây Claude chặn kết nối tới Gemini, Groq, ChatGPT… nên luôn báo "Không kết nối được". Hãy mở bằng Safari:<a class="btn pri" style="width:100%;margin-top:8px" href="https://nguyentanhao988-web.github.io/tong-dai-ai/" target="_blank" rel="noopener">Mở bằng Safari ↗</a><div class="mute" style="margin-top:6px">Hoặc mở Safari và gõ: nguyentanhao988-web.github.io/tong-dai-ai</div></div>
-  <h2>Kết nối AI bằng Gmail</h2>
-  <p class="mute" style="margin:0">Mỗi AI cần một "key" (mã truy cập) để trang dùng thay bạn. Key chỉ lưu trên điện thoại này.</p>
+  <h2>Kết nối AI</h2>
+  <p class="mute" style="margin:0">Chọn một trong hai cách (hoặc cả hai).</p>
+  <h3 class="sec">Cách 1 · Dùng app AI bạn đã đăng nhập <span class="pill ok">Không cần key</span></h3>
+  <p class="mute" style="margin:4px 0 10px">Chọn các app bạn có. Ở chế độ <b>App</b>, trang mở app với câu lệnh có sẵn; bạn copy câu trả lời rồi dán lại.</p>
+  <div id="appList" class="chips"></div>
+  <h3 class="sec">Cách 2 · Kết nối tự động bằng key</h3>
+  <p class="mute" style="margin:4px 0 10px">Chạy một mạch, không phải copy–dán. Key chỉ lưu trên điện thoại này.</p>
   <div class="how"><div><b>1</b>Bấm "Đăng nhập Gmail"</div><div><b>2</b>Tạo key, bấm Copy</div><div><b>3</b>Quay lại, dán vào ô</div></div>
   <div id="freeList"></div>
   <details id="paidBox"><summary>+ AI trả phí (ChatGPT, Claude, DeepSeek)</summary>
@@ -83,7 +93,7 @@ details>summary::-webkit-details-marker{display:none}
 </section>
 
 <style>
-.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;margin:16px 0 4px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;margin:16px 0 4px}
 .seg button{border:0;min-height:40px;border-radius:9px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #task{min-height:120px;resize:vertical;font-size:17px;border-radius:16px}
@@ -105,6 +115,7 @@ details>summary::-webkit-details-marker{display:none}
   <div class="seg" role="group" aria-label="Chế độ">
     <button id="mEco" aria-pressed="true">Tiết kiệm</button>
     <button id="mStd" aria-pressed="false">Đầy đủ</button>
+    <button id="mApp" aria-pressed="false">App</button>
   </div>
   <p class="mute" id="modeHint" style="margin:0 0 10px"></p>
   <textarea id="task" placeholder="Bạn cần gì? Ví dụ: Viết kịch bản video 3 phút về lòng biết ơn, rồi rút ra 3 caption Facebook"></textarea>
@@ -152,6 +163,15 @@ const P=[
 {id:'anthropic',name:'Claude API',c:'#d97757',l:'A',kind:'anth',free:false,url:'https://console.anthropic.com/settings/keys',tip:'Continue with Google → "Create Key" → Copy. Cần nạp tiền ở mục Billing.',models:['claude-haiku-5-5','claude-sonnet-5-5'],s:{vi:5,code:5,reason:5,write:5,fast:3,long:4},pros:'Văn hay, code giỏi, cẩn thận',cons:'Phải nạp tiền API'},
 {id:'deepseek',name:'DeepSeek',c:'#4d6bfe',l:'D',kind:'oai',base:'https://api.deepseek.com/chat/completions',free:false,url:'https://platform.deepseek.com/api_keys',tip:'Log in with Google → "Create new API key" → Copy. Cần nạp tiền. DeepSeek có thể chặn gọi từ trang web — nếu lỗi, dùng qua OpenRouter.',models:['deepseek-chat','deepseek-reasoner'],s:{vi:4,code:5,reason:5,write:3,fast:2,long:4},pros:'Rất rẻ, giỏi toán, code',cons:'Phải nạp tiền; có lúc chậm'}
 ];
+const APPS=[
+{id:'chatgpt',name:'ChatGPT',c:'#10a37f',l:'O',url:'https://chatgpt.com/?q=',home:'https://chatgpt.com/',max:6000,s:{vi:4,code:4,reason:5,write:4,fast:4,long:4},pros:'Đa năng, làm đúng định dạng, tự gửi câu lệnh',cons:'Bản miễn phí giới hạn lượt model mạnh'},
+{id:'claude',name:'Claude',c:'#d97757',l:'C',url:'https://claude.ai/new?q=',home:'https://claude.ai/new',max:1500,s:{vi:5,code:5,reason:5,write:5,fast:3,long:5},pros:'Văn hay, code giỏi, cẩn thận',cons:'Câu lệnh dài phải dán tay'},
+{id:'gemini',name:'Gemini',c:'#1a73e8',l:'G',url:'',home:'https://gemini.google.com/app',max:0,s:{vi:4,code:4,reason:4,write:4,fast:5,long:5},pros:'Nhanh, đọc tài liệu dài, có tìm Google',cons:'Không tự điền câu lệnh — phải dán'},
+{id:'grok',name:'Grok',c:'#222222',l:'X',url:'https://grok.com/?q=',home:'https://grok.com/',max:4000,s:{vi:3,code:4,reason:4,write:3,fast:4,long:4},pros:'Cập nhật tin mới, thẳng thắn',cons:'Tiếng Việt trung bình'},
+{id:'perplexity',name:'Perplexity',c:'#20808d',l:'P',url:'https://www.perplexity.ai/search?q=',home:'https://www.perplexity.ai/',max:4000,s:{vi:3,code:3,reason:4,write:3,fast:4,long:4},pros:'Tìm kiếm web, có nguồn trích dẫn',cons:'Viết sáng tạo yếu hơn'},
+{id:'copilot',name:'Copilot',c:'#0078d4',l:'M',url:'https://copilot.microsoft.com/?q=',home:'https://copilot.microsoft.com/',max:2000,s:{vi:4,code:4,reason:4,write:3,fast:4,long:3},pros:'Miễn phí, có tìm Bing',cons:'Trả lời hay ngắn'},
+{id:'deepseek',name:'DeepSeek',c:'#4d6bfe',l:'D',url:'',home:'https://chat.deepseek.com/',max:0,s:{vi:4,code:5,reason:5,write:3,fast:3,long:4},pros:'Giỏi toán, code, lập luận',cons:'Không tự điền câu lệnh — phải dán'}];
+const appById=id=>APPS.find(a=>a.id===id);
 const byId=id=>P.find(p=>p.id===id);
 const av=(p,sz)=>`<span class="av" style="background:${p.c}${sz?';width:'+sz+'px;height:'+sz+'px':''}" aria-hidden="true">${p.l}</span>`;
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
@@ -159,7 +179,7 @@ const midnight=()=>{const d=new Date();d.setHours(24,0,0,0);return d.getTime()};
 let S={k:{},mode:'eco',allowPaid:false,ex:{},use:{d:today()},hist:[],plan:null,seen:false};
 try{const o=JSON.parse(localStorage.getItem('tongdai1')||'null');if(o)S=Object.assign(S,o)}catch(e){}
 if(!S.v2){S.plan=null;S.v2=1}
-S.ok=S.ok||{};
+S.ok=S.ok||{};S.apps=S.apps||['chatgpt','claude','gemini'];
 const sig=id=>(cfg(id).key||'').slice(-8);
 if(S.use.d!==today())S.use={d:today()};
 const save=()=>{try{localStorage.setItem('tongdai1',JSON.stringify(S))}catch(e){}};
@@ -250,11 +270,12 @@ function buildPrompt(i,n,st,prev){
 
 /* ---------- Chạy ---------- */
 const log=m=>{$('#log').textContent=(m+'\n'+$('#log').textContent).split('\n').slice(0,4).join('\n').trim()};
-function busy(b){for(const id of['#bRun','#bEval','#bAiPlan'])$(id).disabled=b;$('#bStop').classList.toggle('hide',!b);$('#bRun').textContent=b?'Đang làm…':'Gửi'}
+function busy(b){for(const id of['#bRun','#bEval','#bAiPlan'])$(id).disabled=b;$('#bStop').classList.toggle('hide',!b);$('#bRun').textContent=b?'Đang làm…':isApp()?'Tạo các bước':'Gửi'}
 $('#bStop').onclick=()=>{ctrl?.abort();busy(false);log('Đã dừng.')};
 function needConn(){log('Chưa kết nối AI nào.');openOnb()}
 async function run(){
   const t=$('#task').value.trim();if(!t){$('#task').focus();return}
+  if(isApp())return runApp(t);
   if(!active().length){needConn();return}
   const plan=S.plan||buildAuto(rotation('auto'));
   ctrl=new AbortController();busy(true);$('#log').textContent='';
@@ -279,10 +300,52 @@ $('#bRun').onclick=run;
 $('#chain').addEventListener('click',e=>{const t=e.target.closest('.res:not(.final) .txt');if(t)t.style.cssText=''});
 async function copy(txt,btn){const o=btn.textContent;try{await navigator.clipboard.writeText(txt);btn.textContent='Đã chép'}catch(e){btn.textContent='Không chép được'}setTimeout(()=>btn.textContent=o,1500)}
 
+/* ---------- Chế độ App (dùng app đã đăng nhập) ---------- */
+let A=null;
+function runApp(t){
+  if(!S.apps.length){log('Chọn ít nhất 1 app AI bạn có.');openOnb();return}
+  const plan=(S.aplan||appAuto()).filter(st=>appById(st.ai));if(!plan.length){openOnb();return}
+  A={t,plan,outs:[]};$('#log').textContent='';
+  const ch=$('#chain');ch.classList.remove('hide');
+  ch.innerHTML=plan.map((st,i)=>`<div class="res card" id="r${i}"></div>`).join('')+'<div id="appDone"></div>';
+  plan.forEach((_,i)=>drawApp(i));ch.scrollIntoView({behavior:'smooth'});
+}
+function appPrompt(i){return buildPrompt(i,A.plan.length,A.plan[i],A.outs[i-1]||'')}
+function drawApp(i){
+  const st=A.plan[i],rec=appById(st.ai),box=$('#r'+i),n=A.plan.length;
+  const locked=i>0&&st.prev&&!A.outs[i-1];
+  box.style.setProperty('--c',rec.c);box.classList.toggle('wait',locked);
+  const head=`<div class="who">${av(rec,22)}Bước ${i+1}/${n}<span>· gợi ý ${esc(rec.name)}</span></div><div class="mute" style="margin-top:4px">${esc(st.task)}</div>`;
+  if(locked){box.innerHTML=head+'<div class="txt">Chờ dán kết quả bước '+i+'…</div>';return}
+  const pr=appPrompt(i),enc=encodeURIComponent(pr);
+  const order=[rec,...myApps().filter(a=>a.id!==rec.id)];
+  const btns=order.map((a,k)=>{const fit=a.url&&enc.length<=a.max;return`<a class="btn${k===0?' pri':''}" data-open="${i}" href="${fit?a.url+enc:a.home}" target="_blank" rel="noopener">${esc(a.name)}${fit?'':' · dán'} ↗</a>`}).join('');
+  box.innerHTML=head+`<div class="row" style="margin-top:10px">${btns}</div>
+  <p class="mute" style="margin:8px 0">Bấm để mở app (câu lệnh đã được copy sẵn; nút ghi "dán" thì bạn dán vào ô chat). Chờ AI trả lời → Copy → dán vào ô dưới. App hết lượt thì bấm app khác.</p>
+  <textarea data-ap="${i}" rows="4" placeholder="Dán câu trả lời của AI vào đây">${esc(A.outs[i]||'')}</textarea>
+  <details><summary class="sm" style="font-size:14px">Xem câu lệnh</summary><div class="txt">${esc(pr)}</div><button class="sm" data-cpp="${i}" style="margin-top:8px">Sao chép câu lệnh</button></details>`;
+}
+function appFinish(){
+  const last=A.outs[A.plan.length-1];const d=$('#appDone');
+  if(!last){d.innerHTML='';return}
+  d.innerHTML='<div class="res card final"><div class="who">Kết quả cuối</div><div class="txt"></div><button class="sm" data-fin style="margin-top:10px">Sao chép kết quả</button></div>';
+  d.querySelector('.txt').textContent=last;
+  const rec={t:A.t,time:new Date().toLocaleString('vi-VN'),mode:'app',steps:A.plan.map((st,i)=>({ai:appById(st.ai).name+' (app)',out:A.outs[i]||''}))};
+  if(S.hist[0]?.t===rec.t&&S.hist[0]?.mode==='app')S.hist[0]=rec;else S.hist.unshift(rec);S.hist=S.hist.slice(0,20);save();renderHis();
+}
+$('#chain').addEventListener('input',e=>{const i=e.target.dataset.ap;if(i==null||!A)return;A.outs[+i]=e.target.value.trim();
+  for(let k=+i+1;k<A.plan.length;k++)drawApp(k);appFinish()});
+$('#chain').addEventListener('click',e=>{
+  const o=e.target.closest('[data-open]');if(o&&A){navigator.clipboard?.writeText(appPrompt(+o.dataset.open)).catch(()=>{});return}
+  const c=e.target.closest('[data-cpp]');if(c&&A){copy(appPrompt(+c.dataset.cpp),c);return}
+  const f=e.target.closest('[data-fin]');if(f&&A)copy(A.outs[A.plan.length-1],f);
+});
+
 /* ---------- Chia việc thủ công ---------- */
-$('#bEval').onclick=()=>{const r=evaluate();if(r){S.plan=buildAuto(r);save();renderPlan()}};
-$('#bAuto').onclick=()=>{S.plan=null;save();renderPlan();$('#ev').innerHTML='';$('#evalCat').classList.add('hide')};
-$('#bAdd').onclick=()=>{S.plan=S.plan||buildAuto(rotation('auto'));S.plan.push({ai:'auto',task:'Hoàn thiện kết quả bước trước.',prev:true});save();renderPlan()};
+$('#bEval').onclick=()=>{if(isApp()){const r=rankApps();if(!r.length){openOnb();return}const c=classify($('#task').value);$('#evalCat').textContent='Loại việc: '+c.n.join(', ');$('#evalCat').classList.remove('hide');$('#ev').innerHTML=evalHTML(r.map(a=>({p:a,sc:score(a,c.w),uu:a.pros,nh:a.cons})));setCur(appAuto());renderPlan();return}
+  const r=evaluate();if(r){S.plan=buildAuto(r);save();renderPlan()}};
+$('#bAuto').onclick=()=>{setCur(null);renderPlan();$('#ev').innerHTML='';$('#evalCat').classList.add('hide')};
+$('#bAdd').onclick=()=>{const pl=cur()||autoFor();pl.push({ai:isApp()?(myApps()[0]?.id||'chatgpt'):'auto',task:'Hoàn thiện kết quả bước trước.',prev:true});setCur(pl);renderPlan()};
 $('#bAiPlan').onclick=async()=>{
   const t=$('#task').value.trim();if(!t){log('Hãy nhập yêu cầu trước.');$('#task').focus();return}
   const list=active();if(!list.length){needConn();return}
@@ -299,15 +362,24 @@ $('#bAiPlan').onclick=async()=>{
   }catch(e){if(e.name!=='AbortError'){log('AI chưa lập được kế hoạch, dùng cách tự động.');const r=evaluate();if(r){S.plan=buildAuto(r);save();renderPlan()}}}
   busy(false);
 };
+const isApp=()=>S.mode==='app';
+const cur=()=>isApp()?S.aplan:S.plan;
+const setCur=v=>{if(isApp())S.aplan=v;else S.plan=v;save()};
+const myApps=()=>APPS.filter(a=>S.apps.includes(a.id));
+function rankApps(){const c=classify($('#task').value);return myApps().sort((a,b)=>score(b,c.w)-score(a,c.w))}
+function appAuto(){const r=rankApps();if(!r.length)return[];const a=r[0],b=r.find(x=>x.id!==a.id)||a;
+  return r.length===1?[{ai:a.id,task:'Thực hiện đầy đủ yêu cầu.',prev:false}]:[{ai:a.id,task:'Thực hiện đầy đủ yêu cầu.',prev:false},{ai:b.id,task:'Kiểm tra bản ở bước trước: sửa lỗi, làm rõ, cải thiện. Chỉ trả về bản cuối.',prev:true}]}
+const autoFor=()=>isApp()?appAuto():buildAuto(rotation('auto'));
 function renderPlan(){
-  const el=$('#steps');if(!S.plan){el.innerHTML='<p class="mute" style="margin:0">Đang tự động: '+(S.mode==='eco'?'1 AI miễn phí, tự chuyển khi hết lượt.':'AI phân tích → AI thực hiện → AI kiểm tra.')+'</p>';return}
-  const opts=sel=>`<option value="auto"${sel==='auto'?' selected':''}>Tự chọn</option>`+active().map(p=>`<option value="${p.id}"${sel===p.id?' selected':''}>${esc(p.name)}</option>`).join('');
-  el.innerHTML=S.plan.map((st,i)=>`<div class="step card" data-i="${i}"><div class="hd"><span class="n">${i+1}</span><select data-f="ai" aria-label="AI bước ${i+1}">${opts(st.ai)}</select><button class="sm ghost" data-del="${i}" aria-label="Xóa bước ${i+1}">Xóa</button></div>
+  const el=$('#steps'),pl=cur();if(!pl){el.innerHTML='<p class="mute" style="margin:0">Đang tự động: '+(isApp()?'app hợp nhất làm → app khác kiểm tra.':S.mode==='eco'?'1 AI miễn phí, tự chuyển khi hết lượt.':'AI phân tích → AI thực hiện → AI kiểm tra.')+'</p>';return}
+  const list=isApp()?myApps():active();
+  const opts=sel=>(isApp()?'':`<option value="auto"${sel==='auto'?' selected':''}>Tự chọn</option>`)+list.map(p=>`<option value="${p.id}"${sel===p.id?' selected':''}>${esc(p.name)}</option>`).join('');
+  el.innerHTML=pl.map((st,i)=>`<div class="step card" data-i="${i}"><div class="hd"><span class="n">${i+1}</span><select data-f="ai" aria-label="AI bước ${i+1}">${opts(st.ai)}</select><button class="sm ghost" data-del="${i}" aria-label="Xóa bước ${i+1}">Xóa</button></div>
     <textarea rows="2" data-f="task" aria-label="Nhiệm vụ bước ${i+1}">${esc(st.task)}</textarea>
     ${i>0?`<label class="chk"><input type="checkbox" data-f="prev"${st.prev?' checked':''}>Dùng kết quả bước ${i}</label>`:''}</div>`).join('');
 }
-$('#steps').addEventListener('input',e=>{const b=e.target.closest('.step');if(!b)return;const st=S.plan[+b.dataset.i],f=e.target.dataset.f;if(f==='task')st.task=e.target.value;else if(f==='ai')st.ai=e.target.value;else if(f==='prev')st.prev=e.target.checked;save()});
-$('#steps').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;S.plan.splice(+d,1);if(!S.plan.length)S.plan=null;save();renderPlan()});
+$('#steps').addEventListener('input',e=>{const b=e.target.closest('.step');if(!b)return;const st=cur()[+b.dataset.i],f=e.target.dataset.f;if(f==='task')st.task=e.target.value;else if(f==='ai')st.ai=e.target.value;else if(f==='prev')st.prev=e.target.checked;save()});
+$('#steps').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;const pl=cur();pl.splice(+d,1);setCur(pl.length?pl:null);renderPlan()});
 
 /* ---------- Màn kết nối ---------- */
 function card(p){
@@ -325,6 +397,7 @@ function card(p){
 }
 function renderConn(){
   const vis=P.filter(p=>!p.keyless||sampleFn);
+  $('#appList').innerHTML=APPS.map(a=>`<label class="chip">${av(a,28)}${esc(a.name)}<input type="checkbox" data-app="${a.id}"${S.apps.includes(a.id)?' checked':''}></label>`).join('');
   $('#freeList').innerHTML=vis.filter(p=>p.free).map(card).join('');
   $('#paidList').innerHTML=vis.filter(p=>!p.free).map(card).join('')+`<label class="chk"><input type="checkbox" id="allowPaid"${S.allowPaid?' checked':''}>Chế độ Tiết kiệm được dùng AI trả phí khi AI miễn phí hết lượt</label>`;
   renderHead();
@@ -333,8 +406,9 @@ function renderHead(){
   const a=active().filter(p=>p.keyless||statusOf(p).done);
   $('#dots').innerHTML=a.slice(0,4).map(p=>av(p)).join('');
   $('#nConn').textContent=a.length?a.length+' AI':'Kết nối';
-  $('#bStart').textContent=a.length?`Bắt đầu dùng (${a.length} AI)`:'Bắt đầu';
-  $('#bStart').disabled=!a.length;
+  $('#bStart').textContent=a.length?`Bắt đầu dùng (${a.length} AI)`:S.apps.length?`Dùng ${S.apps.length} app (chế độ App)`:'Bắt đầu';
+  $('#bStart').disabled=!a.length&&!S.apps.length;
+  if(!a.length&&S.apps.length)$('#nConn').textContent=S.apps.length+' app';
 }
 let tmr={},T={},seq={};
 function statusOf(p){
@@ -381,14 +455,14 @@ function onKey(box){const id=box.dataset.id,c=cfg(id);c.key=c.key.replace(/\s+/g
   if(!c.key){seq[id]=(seq[id]||0)+1;delete T[id];setStatus(id);return}
   startTest(id,600)}
 const onb=$('#onb');
-onb.addEventListener('input',e=>{if(e.target.id==='allowPaid'){S.allowPaid=e.target.checked;save();return}const box=e.target.closest('.ai[data-id]');if(!box)return;const f=e.target.dataset.f;if(!f)return;cfg(box.dataset.id)[f]=e.target.value;save();if(f==='key')onKey(box)});
+onb.addEventListener('input',e=>{const ap=e.target.dataset.app;if(ap){S.apps=APPS.map(a=>a.id).filter(id=>id===ap?e.target.checked:S.apps.includes(id));save();renderHead();return}if(e.target.id==='allowPaid'){S.allowPaid=e.target.checked;save();return}const box=e.target.closest('.ai[data-id]');if(!box)return;const f=e.target.dataset.f;if(!f)return;cfg(box.dataset.id)[f]=e.target.value;save();if(f==='key')onKey(box)});
 onb.addEventListener('click',e=>{const box=e.target.closest('.ai[data-id]');if(!box)return;
   if(e.target.closest('[data-edit]'))box.classList.remove('done');
   if(e.target.closest('[data-retest]'))startTest(box.dataset.id,0);
   if(e.target.closest('[data-oauth]'))orLogin(e.target.closest('[data-oauth]'));
   if(e.target.closest('[data-off]')){const c=cfg(box.dataset.id);c.key='';c.on=false;seq[box.dataset.id]=(seq[box.dataset.id]||0)+1;delete T[box.dataset.id];save();renderConn()}});
 function openOnb(){renderConn();$('#main').classList.add('hide');onb.classList.remove('hide');scrollTo(0,0)}
-function closeOnb(){S.seen=true;save();onb.classList.add('hide');$('#main').classList.remove('hide');renderPlan();scrollTo(0,0)}
+function closeOnb(){S.seen=true;if(!active().length&&S.apps.length&&S.mode!=='app')setMode('app');save();onb.classList.add('hide');$('#main').classList.remove('hide');renderPlan();scrollTo(0,0)}
 $('#bConn').onclick=()=>onb.classList.contains('hide')?openOnb():closeOnb();
 $('#bStart').onclick=closeOnb;$('#bLater').onclick=closeOnb;
 
@@ -420,9 +494,10 @@ function renderHis(){
   $('#hisList').innerHTML=S.hist.length?S.hist.map((h,i)=>`<div class="card" style="margin-bottom:8px"><div class="mute">${esc(h.time)} · ${esc(h.steps.map(s=>s.ai).join(' → '))}</div><b>${esc(h.t.slice(0,120))}</b><div class="row" style="margin-top:6px"><button class="sm" data-cp="${i}">Sao chép kết quả</button><button class="sm ghost" data-re="${i}">Hỏi lại</button></div></div>`).join(''):'<p class="mute">Chưa có lần chạy nào.</p>';
 }
 $('#hisList').addEventListener('click',e=>{const c=e.target.dataset.cp,r=e.target.dataset.re;if(c!=null)copy(S.hist[+c].steps.at(-1)?.out||'',e.target);if(r!=null){$('#task').value=S.hist[+r].t;scrollTo(0,0)}});
-function setMode(m){S.mode=m;$('#mEco').setAttribute('aria-pressed',m==='eco');$('#mStd').setAttribute('aria-pressed',m==='std');
-  $('#modeHint').textContent=m==='eco'?'Chỉ chữ, dùng AI miễn phí, tự chuyển AI khi hết lượt.':'Nhiều AI phối hợp: phân tích → thực hiện → kiểm tra.';save();renderPlan()}
-$('#mEco').onclick=()=>setMode('eco');$('#mStd').onclick=()=>setMode('std');
+function setMode(m){S.mode=m;for(const [id,v] of [['#mEco','eco'],['#mStd','std'],['#mApp','app']])$(id).setAttribute('aria-pressed',m===v);
+  $('#modeHint').textContent=m==='eco'?'Chỉ chữ, dùng AI miễn phí, tự chuyển AI khi hết lượt.':m==='std'?'Nhiều AI phối hợp: phân tích → thực hiện → kiểm tra.':'Dùng app bạn đã đăng nhập, không cần key. Mỗi bước: mở app → copy câu trả lời → dán lại.';
+  $('#bAiPlan').classList.toggle('hide',m==='app');$('#bRun').textContent=m==='app'?'Tạo các bước':'Gửi';save();renderPlan()}
+$('#mEco').onclick=()=>setMode('eco');$('#mStd').onclick=()=>setMode('std');$('#mApp').onclick=()=>setMode('app');
 setMode(S.mode);renderConn();renderHis();
 if(!STANDALONE)document.querySelectorAll('[data-emb]').forEach(b=>b.classList.remove('hide'));
 else for(const p of P)if(!p.keyless&&cfg(p.id).key.trim()&&S.ok[p.id]!==sig(p.id))startTest(p.id,300);
