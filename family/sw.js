@@ -1,5 +1,5 @@
 // Family GPS: cache map tiles (cache-first) and the app shell (network-first) for fast reopening.
-const TILES = 'fg-tiles-v1', SHELL = 'fg-shell-v8', MAX = 3000;
+const TILES = 'fg-tiles-v1', SHELL = 'fg-shell-v9', MAX = 3000;
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== TILES && k !== SHELL) await caches.delete(k);

@@ -50,3 +50,7 @@ header{padding-top:calc(env(safe-area-inset-top) + 12px)}
 .evcard .dot{width:40px;height:40px}
 .addrl{background:var(--soft);border-radius:14px;padding:0 10px;margin:0 0 6px}
 .addrl .mrow{font-size:14px;min-height:46px}
+.qrw{display:flex;gap:14px;align-items:center;margin-top:14px}
+.qr{width:132px;height:132px;flex:none;background:#fff;border-radius:12px;padding:4px}
+.qr svg{width:100%;height:100%;display:block}
+.guide ol{padding-left:20px;margin:8px 0 14px}.guide li{margin:6px 0}
