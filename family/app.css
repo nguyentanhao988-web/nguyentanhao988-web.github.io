@@ -29,7 +29,7 @@ header{padding-top:calc(env(safe-area-inset-top) + 12px)}
 
 #mapbox[hidden]{display:none}
 
-#lmap{background:#bfe3b2}
+#lmap{background:#f2f3f5}
 .maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:calc(env(safe-area-inset-bottom) + 92px)}
 .maplibregl-ctrl-attrib{font-size:9px}
 .mkw{width:56px;height:64px;cursor:pointer}
