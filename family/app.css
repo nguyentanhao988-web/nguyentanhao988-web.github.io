@@ -43,3 +43,10 @@ header{padding-top:calc(env(safe-area-inset-top) + 12px)}
 #mapbox.picking #lmap::after{content:"";position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#1a73e8;border:4px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);z-index:5;pointer-events:none}
 .card.editing{border:2px solid var(--pri)}
 #mapbox.picking .maplibregl-ctrl-attrib{display:none}
+.popt.more i{background:var(--soft);color:var(--ink);font-size:22px;font-weight:700;font-style:normal}
+.evcard{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:20px;background:var(--card);color:var(--ink);padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.18);text-align:start;border-left:5px solid #1a73e8}
+.evcard b{display:block;font-size:15px}.evcard small{color:var(--mut);font-size:12.5px}
+.evcard>i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none}
+.evcard .dot{width:40px;height:40px}
+.addrl{background:var(--soft);border-radius:14px;padding:0 10px;margin:0 0 6px}
+.addrl .mrow{font-size:14px;min-height:46px}
