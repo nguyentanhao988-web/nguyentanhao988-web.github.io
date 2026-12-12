@@ -28,4 +28,10 @@ header{padding-top:calc(env(safe-area-inset-top) + 12px)}
 .card.row{border:1px solid var(--line)}
 
 #mapbox[hidden]{display:none}
-.leaflet-tile-pane{filter:saturate(.9)}
+
+#lmap{background:#bfe3b2}
+.maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:calc(env(safe-area-inset-bottom) + 92px)}
+.maplibregl-ctrl-attrib{font-size:9px}
+.mkw{width:56px;height:64px;cursor:pointer}
+.pll{display:inline-flex;align-items:center;gap:5px;background:var(--card);color:var(--ink);font-weight:700;font-size:12px;border-radius:99px;padding:3px 10px;box-shadow:0 2px 8px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none;margin-top:4px}
+.hdot{width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
