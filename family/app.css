@@ -35,3 +35,7 @@ header{padding-top:calc(env(safe-area-inset-top) + 12px)}
 .mkw{width:56px;height:64px;cursor:pointer}
 .pll{display:inline-flex;align-items:center;gap:5px;background:var(--card);color:var(--ink);font-weight:700;font-size:12px;border-radius:99px;padding:3px 10px;box-shadow:0 2px 8px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none;margin-top:4px}
 .hdot{width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.popt{border:1.5px solid var(--line);background:var(--card);border-radius:14px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--ink);padding:6px 2px;text-align:center;line-height:1.2}
+.popt i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center}
+.popt[aria-pressed=true]{border-color:var(--pri);background:var(--champ);box-shadow:0 0 0 2px var(--pri) inset}
